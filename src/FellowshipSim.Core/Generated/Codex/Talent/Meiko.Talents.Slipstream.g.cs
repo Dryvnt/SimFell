@@ -19,5 +19,14 @@ partial class Slipstream
         public const double SpeedMultiplier = 0.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double TalentDuration { get; internal set; } = Slipstream.TalentDuration;
+        public double TalentRadius { get; internal set; } = Slipstream.TalentRadius;
+        public double SpeedMultiplier { get; internal set; } = Constants.SpeedMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

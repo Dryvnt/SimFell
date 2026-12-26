@@ -17,5 +17,13 @@ partial class AscendingAvatar
         public const int PartyHealAndSelfBuffSelfBuffDuration = 9;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double ChargedMovementSpeedSelfBuffDuration { get; internal set; } = Constants.ChargedMovementSpeedSelfBuffDuration;
+        public double PartyHealAndSelfBuffSelfBuffDuration { get; internal set; } = Constants.PartyHealAndSelfBuffSelfBuffDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

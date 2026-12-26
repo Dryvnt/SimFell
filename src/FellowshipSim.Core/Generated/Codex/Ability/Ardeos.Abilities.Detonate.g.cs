@@ -52,4 +52,25 @@ partial class Detonate
 
         public const double PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcPPM = 1.5;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = Detonate.AbilityGlobalCooldown;
+        public double AbilityCost { get; internal set; } = Detonate.AbilityCost;
+        public double BetweenHitDelay { get; internal set; } = Constants.BetweenHitDelay;
+        public double BoostsIncomingDamageDamageMultiplier { get; internal set; } = Constants.BoostsIncomingDamageDamageMultiplier;
+        public double CustomGlobalCooldownDuration { get; internal set; } = Constants.CustomGlobalCooldownDuration;
+        public int DamageScalingTargetCountThreshold { get; internal set; } = Constants.DamageScalingTargetCountThreshold;
+        public double DotDamageSampleDuration { get; internal set; } = Constants.DotDamageSampleDuration;
+        public double ExtendsInstantSingleTargetDotDurationExtension { get; internal set; } = Constants.ExtendsInstantSingleTargetDotDurationExtension;
+        public double CastedPlacedAoeCooldownReductionFromCastedDotDetonate { get; internal set; } = Constants.CastedPlacedAoeCooldownReductionFromCastedDotDetonate;
+        public double FireBombsResourcePerOrb { get; internal set; } = Constants.FireBombsResourcePerOrb;
+        public double InitialDelay { get; internal set; } = Constants.InitialDelay;
+        public int NumHitsPerTarget { get; internal set; } = Constants.NumHitsPerTarget;
+        public double PerTargetHitDelay { get; internal set; } = Constants.PerTargetHitDelay;
+        public double PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcBuffDuration { get; internal set; } = Constants.PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcBuffDuration;
+        public double PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcPPM { get; internal set; } = Constants.PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcPPM;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

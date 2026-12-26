@@ -27,6 +27,19 @@ partial class EverlastingSpirit
         public const int InstantSelfDefensiveTalentDamageReductionLessHealDuration = 9;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
+        public double AgilityCoefficientMultiplierPerStack { get; internal set; } = Constants.AgilityCoefficientMultiplierPerStack;
+        public double DamageReductionLessHealHealMultiplier { get; internal set; } = Constants.DamageReductionLessHealHealMultiplier;
+        public double InstantSelfDefensiveTalentDamageReductionLessHealAoeDamageRadius { get; internal set; } = Constants.InstantSelfDefensiveTalentDamageReductionLessHealAoeDamageRadius;
+        public int TargetCountDamageScalingThreshold { get; internal set; } = Constants.TargetCountDamageScalingThreshold;
+        public double InstantSelfDefensiveTalentDamageReductionLessHealDamageMultiplierPerStack { get; internal set; } = Constants.InstantSelfDefensiveTalentDamageReductionLessHealDamageMultiplierPerStack;
+        public double InstantSelfDefensiveTalentDamageReductionLessHealDuration { get; internal set; } = Constants.InstantSelfDefensiveTalentDamageReductionLessHealDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Everlasting Spirit";
     public override string HeroName => "Meiko";

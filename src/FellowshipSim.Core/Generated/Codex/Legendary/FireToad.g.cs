@@ -27,6 +27,19 @@ partial class FireToad
         public const int FireToadTargetCountDamageScalingThreshold = 1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int BonusFireToadNumToads { get; internal set; } = Constants.BonusFireToadNumToads;
+        public double FireToadAoeDamageMultiplier { get; internal set; } = Constants.FireToadAoeDamageMultiplier;
+        public double FireToadAoeRadius { get; internal set; } = Constants.FireToadAoeRadius;
+        public double FireToadAoeDamageScaler { get; internal set; } = Constants.FireToadAoeDamageScaler;
+        public double FireToadDamageScaler { get; internal set; } = Constants.FireToadDamageScaler;
+        public double FireToadSpawnChance { get; internal set; } = Constants.FireToadSpawnChance;
+        public int FireToadTargetCountDamageScalingThreshold { get; internal set; } = Constants.FireToadTargetCountDamageScalingThreshold;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Fire Toad";
     public override string HeroName => "Ardeos";

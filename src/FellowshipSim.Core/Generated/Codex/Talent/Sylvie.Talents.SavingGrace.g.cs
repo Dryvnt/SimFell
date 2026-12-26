@@ -21,5 +21,15 @@ partial class SavingGrace
         public const int TalentButterflyHealLowHealthBuffCooldown = 30;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double TalentDuration { get; internal set; } = SavingGrace.TalentDuration;
+        public double HealthPercentToTrigger { get; internal set; } = Constants.HealthPercentToTrigger;
+        public double HotScaler { get; internal set; } = Constants.HotScaler;
+        public double TalentButterflyHealLowHealthBuffCooldown { get; internal set; } = Constants.TalentButterflyHealLowHealthBuffCooldown;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

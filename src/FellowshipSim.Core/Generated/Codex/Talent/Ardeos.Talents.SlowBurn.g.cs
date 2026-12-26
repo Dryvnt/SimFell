@@ -43,5 +43,26 @@ partial class SlowBurn
         public const int ProjectileDuration = 1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double TalentRadius { get; internal set; } = SlowBurn.TalentRadius;
+        public double AoeDamageIntellectCoefficient { get; internal set; } = Constants.AoeDamageIntellectCoefficient;
+        public double DamageDoneToDotDamageScaler { get; internal set; } = Constants.DamageDoneToDotDamageScaler;
+        public int DamageScalingTargetCountThreshold { get; internal set; } = Constants.DamageScalingTargetCountThreshold;
+        public double DotDuration { get; internal set; } = Constants.DotDuration;
+        public double DotIntellectCoefficientPerTick { get; internal set; } = Constants.DotIntellectCoefficientPerTick;
+        public double DotPeriod { get; internal set; } = Constants.DotPeriod;
+        public double DotTickChanceToAddResource { get; internal set; } = Constants.DotTickChanceToAddResource;
+        public double DotTickResourceRewardFractionOfBomb { get; internal set; } = Constants.DotTickResourceRewardFractionOfBomb;
+        public double TicksExtendDurationOfDotsExtensionInSeconds { get; internal set; } = Constants.TicksExtendDurationOfDotsExtensionInSeconds;
+        public double IncreasedDotCritChanceCritChanceIncrease { get; internal set; } = Constants.IncreasedDotCritChanceCritChanceIncrease;
+        public double MaxRangeDown { get; internal set; } = Constants.MaxRangeDown;
+        public double MaxRangeHorizontal { get; internal set; } = Constants.MaxRangeHorizontal;
+        public double MaxRangeUp { get; internal set; } = Constants.MaxRangeUp;
+        public double ProjectileDuration { get; internal set; } = Constants.ProjectileDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

@@ -16,6 +16,15 @@ partial class TheDragon
 
     public const int ProtectiveEnchantDuration = 12;
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int ProtectiveEnchantMaxRank { get; internal set; } = TheDragon.ProtectiveEnchantMaxRank;
+        public double ProtectiveEnchantRandomChance { get; internal set; } = TheDragon.ProtectiveEnchantRandomChance;
+        public double ProtectiveEnchantDuration { get; internal set; } = TheDragon.ProtectiveEnchantDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => ProtectiveEnchantIcon;
 
     public static int? TriggerAbilityIdOf(int heroId) => heroId switch

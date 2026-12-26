@@ -26,4 +26,14 @@ partial class Wildfire
 
         public const int SpreadRadius = 1000;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityRange { get; internal set; } = Wildfire.AbilityRange;
+        public double DotBonusDuration { get; internal set; } = Constants.DotBonusDuration;
+        public int SpreadMaxTargets { get; internal set; } = Constants.SpreadMaxTargets;
+        public double SpreadRadius { get; internal set; } = Constants.SpreadRadius;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

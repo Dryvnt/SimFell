@@ -54,4 +54,26 @@ partial class EchoesOfRuin
 
         public const int DotTickInterval = 3;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = EchoesOfRuin.AbilityGlobalCooldown;
+        public double AbilityCost { get; internal set; } = EchoesOfRuin.AbilityCost;
+        public double AbilityRange { get; internal set; } = EchoesOfRuin.AbilityRange;
+        public double ChargeUpMultipleCost { get; internal set; } = Constants.ChargeUpMultipleCost;
+        public double ChargeUpMultipleDurationMultiplier { get; internal set; } = Constants.ChargeUpMultipleDurationMultiplier;
+        public double ChargeUpMultipleRadiusAroundTarget { get; internal set; } = Constants.ChargeUpMultipleRadiusAroundTarget;
+        public double ChargeUpMultipleResourceGainMultiplier { get; internal set; } = Constants.ChargeUpMultipleResourceGainMultiplier;
+        public double Cost { get; internal set; } = Constants.Cost;
+        public double DamageIntellectCoefficient { get; internal set; } = Constants.DamageIntellectCoefficient;
+        public double DotDuration { get; internal set; } = Constants.DotDuration;
+        public double DotIntellectCoefficient { get; internal set; } = Constants.DotIntellectCoefficient;
+        public double DotResourceGainPerCast { get; internal set; } = Constants.DotResourceGainPerCast;
+        public double DotResourceGainPerCastCrit { get; internal set; } = Constants.DotResourceGainPerCastCrit;
+        public double DotResourceGainPerTick { get; internal set; } = Constants.DotResourceGainPerTick;
+        public double DotResourceGainPerTickCrit { get; internal set; } = Constants.DotResourceGainPerTickCrit;
+        public double DotTickInterval { get; internal set; } = Constants.DotTickInterval;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

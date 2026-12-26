@@ -56,4 +56,28 @@ partial class PowerStrike
 
         public const int SelfOffensiveSuperBuffTauntRadius = 4000;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = PowerStrike.AbilityGlobalCooldown;
+        public double AbilityRange { get; internal set; } = PowerStrike.AbilityRange;
+        public double CleaveDamageFraction { get; internal set; } = Constants.CleaveDamageFraction;
+        public double ComboPointReward { get; internal set; } = Constants.ComboPointReward;
+        public double IncreasedMeleeCleaveAndHeavyMeleeDamageDamageMultiplier { get; internal set; } = Constants.IncreasedMeleeCleaveAndHeavyMeleeDamageDamageMultiplier;
+        public double Spread { get; internal set; } = Constants.Spread;
+        public double StrengthCoefficient { get; internal set; } = Constants.StrengthCoefficient;
+        public double SelfOFfensiveSuperBuffSpiritPointCost { get; internal set; } = Constants.SelfOFfensiveSuperBuffSpiritPointCost;
+        public double SelfOFfensiveSuperBuffTauntDuration { get; internal set; } = Constants.SelfOFfensiveSuperBuffTauntDuration;
+        public int SelfOffensiveSuperBuffCleaveAdditionalTargets { get; internal set; } = Constants.SelfOffensiveSuperBuffCleaveAdditionalTargets;
+        public double SelfOffensiveSuperBuffCooldown { get; internal set; } = Constants.SelfOffensiveSuperBuffCooldown;
+        public double SelfOffensiveSuperBuffDuration { get; internal set; } = Constants.SelfOffensiveSuperBuffDuration;
+        public double SelfOffensiveSuperBuffExtraGeneratedComboPointHeavyMelee { get; internal set; } = Constants.SelfOffensiveSuperBuffExtraGeneratedComboPointHeavyMelee;
+        public double SelfOffensiveSuperBuffHasteBuff { get; internal set; } = Constants.SelfOffensiveSuperBuffHasteBuff;
+        public double SelfOffensiveSuperBuffHasteScale { get; internal set; } = Constants.SelfOffensiveSuperBuffHasteScale;
+        public double SelfOffensiveSuperBuffIncomingDamageScale { get; internal set; } = Constants.SelfOffensiveSuperBuffIncomingDamageScale;
+        public double SelfOffensiveSuperBuffOutgoingDamageScale { get; internal set; } = Constants.SelfOffensiveSuperBuffOutgoingDamageScale;
+        public double SelfOffensiveSuperBuffTauntRadius { get; internal set; } = Constants.SelfOffensiveSuperBuffTauntRadius;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

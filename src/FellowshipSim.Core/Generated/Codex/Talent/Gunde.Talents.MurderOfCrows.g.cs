@@ -15,5 +15,12 @@ partial class MurderOfCrows
         public const int AdditionalSpiritRefundChance = 1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AdditionalSpiritRefundChance { get; internal set; } = Constants.AdditionalSpiritRefundChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

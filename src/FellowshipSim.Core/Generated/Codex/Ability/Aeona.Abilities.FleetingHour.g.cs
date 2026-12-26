@@ -28,4 +28,14 @@ partial class FleetingHour
 
         public const int Cost = 79;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityCost { get; internal set; } = FleetingHour.AbilityCost;
+        public double AbilityDuration { get; internal set; } = FleetingHour.AbilityDuration;
+        public double AdditionalCooldownRecovery { get; internal set; } = Constants.AdditionalCooldownRecovery;
+        public double Cost { get; internal set; } = Constants.Cost;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

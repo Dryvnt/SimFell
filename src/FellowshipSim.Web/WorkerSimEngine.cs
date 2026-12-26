@@ -50,7 +50,7 @@ public sealed class WorkerSimEngine(SimWorkerPool workers) : ISimEngine
     public async Task<SimResult> SimulateAsync(SimcProfile profile, SimSettings settings, IProgress<SimProgress>? progress = null,
         CancellationToken ct = default)
     {
-        SimChunks.NewSimulator(profile);
+        SimChunks.NewSimulator(profile, settings);
         settings = settings.Seeded();
         var chunks = new SimChunkProgress(settings);
         var json = await workers.SimulateAsync(JsonSerializer.Serialize(profile, SimChunks.Json),
@@ -72,7 +72,7 @@ public sealed class WorkerSimEngine(SimWorkerPool workers) : ISimEngine
         request = request with { Settings = request.Settings.Seeded() };
         var run = new RankRun(request);
         SimChunks.CheckDungeon(request.Settings);
-        SimChunks.NewSimulator(request.Base);
+        SimChunks.NewSimulator(request.Base, request.Settings.WithOverridesOf(request.Base.Build));
         await using (var ranking = await workers.StartRankingAsync(JsonSerializer.Serialize(request.Base, SimChunks.Json),
             JsonSerializer.Serialize(request.Settings, SimChunks.Json), JsonSerializer.Serialize(request.Options, SimChunks.Json),
             request.Settings.DegreeOfParallelism))
@@ -84,7 +84,7 @@ public sealed class WorkerSimEngine(SimWorkerPool workers) : ISimEngine
                 return reply.Results ?? throw new SimEngineException(reply.Error ?? "The worker gave no fights.");
             }, progress, ct);
         }
-        return await run.FinishAsync((profile, settings, fights) => SimulateAsync(profile, settings, fights, ct), progress);
+        return await run.FinishAsync((profile, settings, fights) => SimulateAsync(profile, settings.WithOverridesOf(profile.Build), fights, ct), progress);
     }
 
     public Task<BagEnumeration> EnumerateBagAsync(BagRequest bag, CancellationToken ct = default) =>
@@ -102,7 +102,7 @@ public sealed class WorkerSimEngine(SimWorkerPool workers) : ISimEngine
     public async Task<AplFightTrace> TraceFightAsync(SimcProfile profile, SimSettings settings, CancellationToken ct = default)
     {
         SimChunks.CheckDungeon(settings);
-        SimChunks.NewSimulator(profile);
+        SimChunks.NewSimulator(profile, settings);
         var json = await workers.TraceFightAsync(JsonSerializer.Serialize(profile, SimChunks.Json),
             JsonSerializer.Serialize(settings, SimChunks.Json));
         var reply = JsonSerializer.Deserialize<TraceReply>(json, SimChunks.Json)!;

@@ -58,4 +58,28 @@ partial class HeartseekerBarrage
 
         public const int SearchMaxAngle = 320;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = HeartseekerBarrage.AbilityGlobalCooldown;
+        public double AbilityChannelTime { get; internal set; } = HeartseekerBarrage.AbilityChannelTime;
+        public double AbilityChannelTick { get; internal set; } = HeartseekerBarrage.AbilityChannelTick;
+        public double AbilityCost { get; internal set; } = HeartseekerBarrage.AbilityCost;
+        public double AbilityPeriod { get; internal set; } = HeartseekerBarrage.AbilityPeriod;
+        public double AbilityRange { get; internal set; } = HeartseekerBarrage.AbilityRange;
+        public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
+        public double CastDuration { get; internal set; } = Constants.CastDuration;
+        public double ChannelDuration { get; internal set; } = Constants.ChannelDuration;
+        public double Cost { get; internal set; } = Constants.Cost;
+        public double InstantMarkTargetAdditionalHitAoeAgilityCoefficient { get; internal set; } = Constants.InstantMarkTargetAdditionalHitAoeAgilityCoefficient;
+        public double InstantMarkTargetTalentIncreasedDamageDamageScale { get; internal set; } = Constants.InstantMarkTargetTalentIncreasedDamageDamageScale;
+        public double IncreasedChannelDurationAmount { get; internal set; } = Constants.IncreasedChannelDurationAmount;
+        public double MaxRadiusFromTarget { get; internal set; } = Constants.MaxRadiusFromTarget;
+        public double ResetCooldownAndBuffAdditionalDamagePerProjectile { get; internal set; } = Constants.ResetCooldownAndBuffAdditionalDamagePerProjectile;
+        public double ResetCooldownAndBuffBuffDuration { get; internal set; } = Constants.ResetCooldownAndBuffBuffDuration;
+        public int RiccochetAdditionalTargets { get; internal set; } = Constants.RiccochetAdditionalTargets;
+        public double SearchMaxAngle { get; internal set; } = Constants.SearchMaxAngle;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

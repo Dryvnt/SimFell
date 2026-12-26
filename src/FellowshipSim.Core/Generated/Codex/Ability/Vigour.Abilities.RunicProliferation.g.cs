@@ -28,4 +28,14 @@ partial class RunicProliferation
 
         public const int ResourceGain = 3;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityCost { get; internal set; } = RunicProliferation.AbilityCost;
+        public double GMMCVigorInstantResourceGainBuffDurationC { get; internal set; } = Constants.GMMCVigorInstantResourceGainBuffDurationC;
+        public double ManaCost { get; internal set; } = Constants.ManaCost;
+        public double ResourceGain { get; internal set; } = Constants.ResourceGain;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

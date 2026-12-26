@@ -21,5 +21,15 @@ partial class CascadingInferno
         public const int StacksThreshold = 4;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AdditionalCritChance { get; internal set; } = Constants.AdditionalCritChance;
+        public int MaxStacks { get; internal set; } = Constants.MaxStacks;
+        public double ResourceMultiplier { get; internal set; } = Constants.ResourceMultiplier;
+        public int StacksThreshold { get; internal set; } = Constants.StacksThreshold;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

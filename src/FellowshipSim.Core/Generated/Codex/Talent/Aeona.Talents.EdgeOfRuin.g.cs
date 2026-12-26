@@ -27,5 +27,18 @@ partial class EdgeOfRuin
         public const int ResourceGainPerTickCrit = 0;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double TalentDuration { get; internal set; } = EdgeOfRuin.TalentDuration;
+        public int InstantSelfBuffDetonateAllActiveDotsTargetCountDamageThreshold { get; internal set; } = Constants.InstantSelfBuffDetonateAllActiveDotsTargetCountDamageThreshold;
+        public double IntellectCoefficient { get; internal set; } = Constants.IntellectCoefficient;
+        public double ResourceGainPerCast { get; internal set; } = Constants.ResourceGainPerCast;
+        public double ResourceGainPerCastCrit { get; internal set; } = Constants.ResourceGainPerCastCrit;
+        public double ResourceGainPerTick { get; internal set; } = Constants.ResourceGainPerTick;
+        public double ResourceGainPerTickCrit { get; internal set; } = Constants.ResourceGainPerTickCrit;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

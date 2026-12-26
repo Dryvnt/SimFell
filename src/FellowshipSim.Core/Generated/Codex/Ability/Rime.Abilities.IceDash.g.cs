@@ -32,4 +32,17 @@ partial class IceDash
 
         public const int NumCharges = 2;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityChannelTime { get; internal set; } = IceDash.AbilityChannelTime;
+        public double AbilityChannelTick { get; internal set; } = IceDash.AbilityChannelTick;
+        public double DashAirExitSpeed { get; internal set; } = Constants.DashAirExitSpeed;
+        public double DashDistance { get; internal set; } = Constants.DashDistance;
+        public double DashSpeed { get; internal set; } = Constants.DashSpeed;
+        public double HeroAbilitySpamProtectionCooldownDefaultDuration { get; internal set; } = Constants.HeroAbilitySpamProtectionCooldownDefaultDuration;
+        public int NumCharges { get; internal set; } = Constants.NumCharges;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

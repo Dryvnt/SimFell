@@ -50,4 +50,25 @@ partial class BloodArc
 
         public const double VisualHitDelay = 0.2;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = BloodArc.AbilityGlobalCooldown;
+        public double AbilityRange { get; internal set; } = BloodArc.AbilityRange;
+        public double AbilityRadius { get; internal set; } = BloodArc.AbilityRadius;
+        public int AbilityMaxTargets { get; internal set; } = BloodArc.AbilityMaxTargets;
+        public int AdditionalStackMaxStacks { get; internal set; } = Constants.AdditionalStackMaxStacks;
+        public double ConePieAngleWidth { get; internal set; } = Constants.ConePieAngleWidth;
+        public double ConePieMinRadius { get; internal set; } = Constants.ConePieMinRadius;
+        public int DamageScalingTargetCountThreshold { get; internal set; } = Constants.DamageScalingTargetCountThreshold;
+        public double DamageStrengthCoefficient { get; internal set; } = Constants.DamageStrengthCoefficient;
+        public double EmpoweredAddedCriticalStrikeChance { get; internal set; } = Constants.EmpoweredAddedCriticalStrikeChance;
+        public double PerTargetAccumulatedBleedDamageToDotScaler { get; internal set; } = Constants.PerTargetAccumulatedBleedDamageToDotScaler;
+        public double InstantAoeWithBuffDamageAndOrbsDuration { get; internal set; } = Constants.InstantAoeWithBuffDamageAndOrbsDuration;
+        public double InstantAoeWithBuffDamageAndOrbsPeriod { get; internal set; } = Constants.InstantAoeWithBuffDamageAndOrbsPeriod;
+        public int InstantAoeWithBuffDamageAndOrbsStacksPerOrb { get; internal set; } = Constants.InstantAoeWithBuffDamageAndOrbsStacksPerOrb;
+        public double VisualHitDelay { get; internal set; } = Constants.VisualHitDelay;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

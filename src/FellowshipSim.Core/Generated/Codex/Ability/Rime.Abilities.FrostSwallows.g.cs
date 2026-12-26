@@ -24,4 +24,16 @@ partial class FrostSwallows
 
         public const double ProcChance = 0.5;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double BonusDamageFromSpiritCoefficient { get; internal set; } = Constants.BonusDamageFromSpiritCoefficient;
+        public double IntellectCoefficient { get; internal set; } = Constants.IntellectCoefficient;
+        public double MaxSpreadRange { get; internal set; } = Constants.MaxSpreadRange;
+        public int NumProjectiles { get; internal set; } = Constants.NumProjectiles;
+        public double OrbReward { get; internal set; } = Constants.OrbReward;
+        public double ProcChance { get; internal set; } = Constants.ProcChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

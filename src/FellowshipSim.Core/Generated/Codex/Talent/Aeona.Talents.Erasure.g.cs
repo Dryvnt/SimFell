@@ -19,5 +19,14 @@ partial class Erasure
         public const int TickInterval = 2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double TalentDuration { get; internal set; } = Erasure.TalentDuration;
+        public double DamageMultiplier { get; internal set; } = Constants.DamageMultiplier;
+        public double TickInterval { get; internal set; } = Constants.TickInterval;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

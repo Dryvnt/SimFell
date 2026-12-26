@@ -23,5 +23,16 @@ partial class PunishingStrikes
         public const int StacksAtProc = 2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double CooldownReducementMultiplier { get; internal set; } = Constants.CooldownReducementMultiplier;
+        public double DamageMultiplier { get; internal set; } = Constants.DamageMultiplier;
+        public int MaxStacks { get; internal set; } = Constants.MaxStacks;
+        public double ProcChance { get; internal set; } = Constants.ProcChance;
+        public int StacksAtProc { get; internal set; } = Constants.StacksAtProc;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

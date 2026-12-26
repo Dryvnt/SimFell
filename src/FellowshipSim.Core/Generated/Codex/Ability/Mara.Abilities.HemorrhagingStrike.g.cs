@@ -52,4 +52,26 @@ partial class HemorrhagingStrike
 
         public const double TalentIncreasedCritChanceAdditionalCritChance = 0.15;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = HemorrhagingStrike.AbilityGlobalCooldown;
+        public double AbilityCost { get; internal set; } = HemorrhagingStrike.AbilityCost;
+        public double AbilityPeriod { get; internal set; } = HemorrhagingStrike.AbilityPeriod;
+        public double AbilityRange { get; internal set; } = HemorrhagingStrike.AbilityRange;
+        public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
+        public double AttackSpeedMultiplier { get; internal set; } = Constants.AttackSpeedMultiplier;
+        public double BaseDuration { get; internal set; } = Constants.BaseDuration;
+        public double Cost { get; internal set; } = Constants.Cost;
+        public double DurationIncreasePerComboPoint { get; internal set; } = Constants.DurationIncreasePerComboPoint;
+        public double EnergyGainPerTick { get; internal set; } = Constants.EnergyGainPerTick;
+        public double EnergyRegenSpeedMultiplier { get; internal set; } = Constants.EnergyRegenSpeedMultiplier;
+        public double IncreasedTickRateWhileSingleTickRateIncrease { get; internal set; } = Constants.IncreasedTickRateWhileSingleTickRateIncrease;
+        public double InitialDamageAgilityCoefficient { get; internal set; } = Constants.InitialDamageAgilityCoefficient;
+        public double InitialDamageDamageMultiplierPerComboPoint { get; internal set; } = Constants.InitialDamageDamageMultiplierPerComboPoint;
+        public double ChargedDoubleAttackBuilderPoisonBleedMultiplier { get; internal set; } = Constants.ChargedDoubleAttackBuilderPoisonBleedMultiplier;
+        public double TalentIncreasedCritChanceAdditionalCritChance { get; internal set; } = Constants.TalentIncreasedCritChanceAdditionalCritChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

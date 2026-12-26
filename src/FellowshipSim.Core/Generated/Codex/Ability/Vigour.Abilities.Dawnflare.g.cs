@@ -58,4 +58,28 @@ partial class Dawnflare
 
         public const double MetaResourceCastedSingleTargetDamageResourceFractionGainPerHit = 0.2;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = Dawnflare.AbilityGlobalCooldown;
+        public double AbilityCost { get; internal set; } = Dawnflare.AbilityCost;
+        public double AbilityRange { get; internal set; } = Dawnflare.AbilityRange;
+        public double GMMCVigorSingleTargetChargedHotDurationC { get; internal set; } = Constants.GMMCVigorSingleTargetChargedHotDurationC;
+        public double HotDurationExtension { get; internal set; } = Constants.HotDurationExtension;
+        public double IntellectDamageCoefficient { get; internal set; } = Constants.IntellectDamageCoefficient;
+        public double ManaCost { get; internal set; } = Constants.ManaCost;
+        public double ManaRegenBuffDuration { get; internal set; } = Constants.ManaRegenBuffDuration;
+        public double ManaRegenBuffManaRegenPerTickInPercentage { get; internal set; } = Constants.ManaRegenBuffManaRegenPerTickInPercentage;
+        public double ManaRegenBuffPPM { get; internal set; } = Constants.ManaRegenBuffPPM;
+        public double ManaRegenBuffStatBonusIncrease { get; internal set; } = Constants.ManaRegenBuffStatBonusIncrease;
+        public double ManaRegenBuffTickInterval { get; internal set; } = Constants.ManaRegenBuffTickInterval;
+        public double ReducedCastTimeBuffDuration { get; internal set; } = Constants.ReducedCastTimeBuffDuration;
+        public double SingleTargetChargedHotHealAllyDamageToHealFraction { get; internal set; } = Constants.SingleTargetChargedHotHealAllyDamageToHealFraction;
+        public double Spread { get; internal set; } = Constants.Spread;
+        public double TalentIncreasedDamageDamageMultiplier { get; internal set; } = Constants.TalentIncreasedDamageDamageMultiplier;
+        public double Tier2CastTimeDurationPerStack { get; internal set; } = Constants.Tier2CastTimeDurationPerStack;
+        public double MetaResourceCastedSingleTargetDamageResourceFractionGainPerHit { get; internal set; } = Constants.MetaResourceCastedSingleTargetDamageResourceFractionGainPerHit;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

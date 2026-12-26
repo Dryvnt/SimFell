@@ -40,4 +40,21 @@ partial class RupturedDawn
 
         public const double VisualDelay = 0.13;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityMaxTargets { get; internal set; } = RupturedDawn.AbilityMaxTargets;
+        public double ChargedUpConeRange { get; internal set; } = Constants.ChargedUpConeRange;
+        public double ConeAngle { get; internal set; } = Constants.ConeAngle;
+        public int DamageScalingTargetCountThreshold { get; internal set; } = Constants.DamageScalingTargetCountThreshold;
+        public double DamageStrengthCoefficient { get; internal set; } = Constants.DamageStrengthCoefficient;
+        public double ForwardDistanceToPullLocation { get; internal set; } = Constants.ForwardDistanceToPullLocation;
+        public int MaxNumTargets { get; internal set; } = Constants.MaxNumTargets;
+        public double PullDuration { get; internal set; } = Constants.PullDuration;
+        public double StunDuration { get; internal set; } = Constants.StunDuration;
+        public double MeleeMaxRange { get; internal set; } = Constants.MeleeMaxRange;
+        public double VisualDelay { get; internal set; } = Constants.VisualDelay;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

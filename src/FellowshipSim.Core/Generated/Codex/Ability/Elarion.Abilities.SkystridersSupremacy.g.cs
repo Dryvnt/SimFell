@@ -32,4 +32,17 @@ partial class SkystridersSupremacy
 
         public const int MinProjectiles = 3;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityDuration { get; internal set; } = SkystridersSupremacy.AbilityDuration;
+        public double ChargesCooldownAndDurationCooldownReductionInSeconds { get; internal set; } = Constants.ChargesCooldownAndDurationCooldownReductionInSeconds;
+        public double CostMultiplier { get; internal set; } = Constants.CostMultiplier;
+        public double GMMCBowguySelfBuffForAoeProjectileDurationC { get; internal set; } = Constants.GMMCBowguySelfBuffForAoeProjectileDurationC;
+        public double HeroAbilitySpamProtectionCooldownDefaultDuration { get; internal set; } = Constants.HeroAbilitySpamProtectionCooldownDefaultDuration;
+        public int MaxStacks { get; internal set; } = Constants.MaxStacks;
+        public int MinProjectiles { get; internal set; } = Constants.MinProjectiles;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

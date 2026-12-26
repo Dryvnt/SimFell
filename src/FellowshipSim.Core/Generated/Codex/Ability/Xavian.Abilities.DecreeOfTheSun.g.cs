@@ -32,4 +32,17 @@ partial class DecreeOfTheSun
 
         public const int SpiritPointCost = 100;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityCost { get; internal set; } = DecreeOfTheSun.AbilityCost;
+        public double AoeDamageDamageStrengthCoefficient { get; internal set; } = Constants.AoeDamageDamageStrengthCoefficient;
+        public double AoeHealHealStrengthCoefficient { get; internal set; } = Constants.AoeHealHealStrengthCoefficient;
+        public double SelfBuffDamageReductionDuration { get; internal set; } = Constants.SelfBuffDamageReductionDuration;
+        public double SelfBuffImmunityDuration { get; internal set; } = Constants.SelfBuffImmunityDuration;
+        public double SelfBuffVisualDelay { get; internal set; } = Constants.SelfBuffVisualDelay;
+        public double SpiritPointCost { get; internal set; } = Constants.SpiritPointCost;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

@@ -44,4 +44,22 @@ partial class InfernalWave
 
         public const int TalentIncreasedCritChanceAdditionalCritChance = 1;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = InfernalWave.AbilityGlobalCooldown;
+        public double AbilityRange { get; internal set; } = InfernalWave.AbilityRange;
+        public double CastedDotBoostProjectileBonusBuffBuffDuration { get; internal set; } = Constants.CastedDotBoostProjectileBonusBuffBuffDuration;
+        public double CastedDotBoostProjectileBonusBuffDamageScaler { get; internal set; } = Constants.CastedDotBoostProjectileBonusBuffDamageScaler;
+        public double DamageIncreaseFromDotsDamageIncreaseMax { get; internal set; } = Constants.DamageIncreaseFromDotsDamageIncreaseMax;
+        public double DamageIncreaseFromDotsDamageIncreasePerDot { get; internal set; } = Constants.DamageIncreaseFromDotsDamageIncreasePerDot;
+        public double DirectDamageIntellectCoefficient { get; internal set; } = Constants.DirectDamageIntellectCoefficient;
+        public double DotDurationIncrease { get; internal set; } = Constants.DotDurationIncrease;
+        public double ReducedCastTimeReduction { get; internal set; } = Constants.ReducedCastTimeReduction;
+        public double ResourceRewardFractionOfBomb { get; internal set; } = Constants.ResourceRewardFractionOfBomb;
+        public double TalentIncreasedCritChance { get; internal set; } = Constants.TalentIncreasedCritChance;
+        public double TalentIncreasedCritChanceAdditionalCritChance { get; internal set; } = Constants.TalentIncreasedCritChanceAdditionalCritChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

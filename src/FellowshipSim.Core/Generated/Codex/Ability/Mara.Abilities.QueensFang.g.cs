@@ -50,4 +50,25 @@ partial class QueensFang
 
         public const int TalentResourceAttackSpenderCritChanceAdditionalCritChance = 1;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = QueensFang.AbilityGlobalCooldown;
+        public double AbilityCost { get; internal set; } = QueensFang.AbilityCost;
+        public double AbilityRange { get; internal set; } = QueensFang.AbilityRange;
+        public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
+        public double Cost { get; internal set; } = Constants.Cost;
+        public double DamageMultiplierPerComboPoint { get; internal set; } = Constants.DamageMultiplierPerComboPoint;
+        public double DamageSpendersBuffOtherSpenderDuration { get; internal set; } = Constants.DamageSpendersBuffOtherSpenderDuration;
+        public int DamageSpendersBuffOtherSpenderMaxNumberOfStacks { get; internal set; } = Constants.DamageSpendersBuffOtherSpenderMaxNumberOfStacks;
+        public double HeavyAttackSpenderDamageIncreaseDamageMultiplierPerStack { get; internal set; } = Constants.HeavyAttackSpenderDamageIncreaseDamageMultiplierPerStack;
+        public double HeavyAttackSpenderDamageIncreaseDuration { get; internal set; } = Constants.HeavyAttackSpenderDamageIncreaseDuration;
+        public int HeavyAttackSpenderDamageIncreaseMaxStacks { get; internal set; } = Constants.HeavyAttackSpenderDamageIncreaseMaxStacks;
+        public double CopyCharacterDamageDamageMultiplier { get; internal set; } = Constants.CopyCharacterDamageDamageMultiplier;
+        public double StealthTalentSpenderIncreasedDamageDamageMultiplier { get; internal set; } = Constants.StealthTalentSpenderIncreasedDamageDamageMultiplier;
+        public double TalentDamageSpendersBuffOtherSpenderDamageScaler { get; internal set; } = Constants.TalentDamageSpendersBuffOtherSpenderDamageScaler;
+        public double TalentResourceAttackSpenderCritChanceAdditionalCritChance { get; internal set; } = Constants.TalentResourceAttackSpenderCritChanceAdditionalCritChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

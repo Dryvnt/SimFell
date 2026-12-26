@@ -32,4 +32,16 @@ partial class EventHorizon
 
         public const double ResourceCostMultiplier = 0.5;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityCost { get; internal set; } = EventHorizon.AbilityCost;
+        public double AbilityDuration { get; internal set; } = EventHorizon.AbilityDuration;
+        public double Cost { get; internal set; } = Constants.Cost;
+        public double DamageMultiplier { get; internal set; } = Constants.DamageMultiplier;
+        public double HasteToCooldownRecovery { get; internal set; } = Constants.HasteToCooldownRecovery;
+        public double ResourceCostMultiplier { get; internal set; } = Constants.ResourceCostMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

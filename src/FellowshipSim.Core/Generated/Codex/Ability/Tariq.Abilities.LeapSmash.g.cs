@@ -44,4 +44,24 @@ partial class LeapSmash
 
         public const double VisualHitDelay = 0.03;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityRange { get; internal set; } = LeapSmash.AbilityRange;
+        public double AbilityRadius { get; internal set; } = LeapSmash.AbilityRadius;
+        public double IncreasedMovementSpeedSpeedMultiplier { get; internal set; } = Constants.IncreasedMovementSpeedSpeedMultiplier;
+        public double MaxRangeDown { get; internal set; } = Constants.MaxRangeDown;
+        public double MaxRangeUp { get; internal set; } = Constants.MaxRangeUp;
+        public double MoveDuration { get; internal set; } = Constants.MoveDuration;
+        public double ReducedCooldownIfNoHitCooldownReductionInSeconds { get; internal set; } = Constants.ReducedCooldownIfNoHitCooldownReductionInSeconds;
+        public double ReducedCooldownIfNoHitMovementSpeedBuffDuration { get; internal set; } = Constants.ReducedCooldownIfNoHitMovementSpeedBuffDuration;
+        public double ResourceGain { get; internal set; } = Constants.ResourceGain;
+        public double Spread { get; internal set; } = Constants.Spread;
+        public double StrengthCoefficient { get; internal set; } = Constants.StrengthCoefficient;
+        public double TalentIncreasedCriticalChanceAddedCrit { get; internal set; } = Constants.TalentIncreasedCriticalChanceAddedCrit;
+        public int TargetThresholdForDamageScale { get; internal set; } = Constants.TargetThresholdForDamageScale;
+        public double VisualHitDelay { get; internal set; } = Constants.VisualHitDelay;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

@@ -56,17 +56,24 @@ static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
     var sims = new List<SimulatedProfile>(paths.Length);
     foreach (var path in paths)
     {
-        SimProfile sim;
-        string text;
+        SimProfileFile file;
+        var ofFile = new List<SimulatedProfile>();
         try
         {
-            text = CliOptions.WithDefaultActionList(path, await File.ReadAllTextAsync(path, cancel));
-            (sim, var currentPatch) = await (options with { ImportFightPath = fightPath }).ImportAsync(text, engine, cancel);
-            if (!currentPatch) error.WriteLine($"simfell: {fightPath} is a fight of a patch before {FellowshipSim.Logs.GamePatch.Current.Name}, the patch the engine models.");
+            file = SimProfileFile.Parse(options.WithOverrides(await File.ReadAllTextAsync(path, cancel)));
+            var oldPatch = false;
+            foreach (var profile in file.Profiles)
+            {
+                var text = CliOptions.WithDefaultActionList(path, profile.Text);
+                var (sim, currentPatch) = await (options with { ImportFightPath = fightPath }).ImportAsync(text, engine, cancel);
+                oldPatch |= !currentPatch;
+                ofFile.Add(new SimulatedProfile(fightPath == null ? options.Text(text) : sim.Format(), sim));
+            }
+            if (oldPatch) error.WriteLine($"simfell: {fightPath} is a fight of a patch before {FellowshipSim.Logs.GamePatch.Current.Name}, the patch the engine models.");
         }
         catch (FormatException exception)
         {
-            error.WriteLine($"simfell: {path}: {exception.Message}");
+            error.WriteLine($"simfell: {path}: {options.ProblemText(exception)}");
             return 1;
         }
         catch (CliUsageException exception)
@@ -84,16 +91,21 @@ static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
             error.WriteLine("simfell: the sim was cancelled.");
             return CancelledExitCode;
         }
-        if (options.PrintProfile) return await WriteAsync(sim.Format(), options.OutputPath, output, error);
-        if (string.IsNullOrWhiteSpace(sim.Profile.ActionList))
+        if (options.PrintProfile) return await WriteAsync(file.Format(ofFile[0].Sim), options.OutputPath, output, error);
+        if (ofFile.Any(s => string.IsNullOrWhiteSpace(s.Sim.Profile.ActionList)))
         {
             error.WriteLine($"simfell: {path} has no actions lines, so the hero casts nothing.");
             return 1;
         }
-        sims.Add(new SimulatedProfile(fightPath == null ? options.Text(text) : sim.Format(), sim));
+        sims.AddRange(ofFile);
     }
 
-    if (options.Ranking is { } ranking) return await RankAsync(options, ranking, engine, sims[0].Sim, output, error, cancel);
+    if (options.Ranking is { } ranking)
+    {
+        if (sims.Count == 1) return await RankAsync(options, ranking, engine, sims[0].Sim, output, error, cancel);
+        error.WriteLine($"simfell: --rank ranks changes to one profile, and {paths[0]} has {sims.Count}.");
+        return UsageExitCode;
+    }
 
     var results = new List<SimResult>(sims.Count);
     var rows = new List<SimProfileReportRow>(sims.Count);

@@ -42,6 +42,104 @@ option of the **Sim** page is a line of this text, and a sim's job is the text a
 
 A dungeon fight has a [dungeon's lines](#dungeon-text) in place of `duration` and `targets`.
 
+## Overrides
+
+An `override.<kind>.<record>.<value>=<number>` line replaces one game value for the sim:
+
+```
+override.ability.frost_bolt.coefficient=2.2
+override.ability.frost_bolt.resource_gain=4
+override.ability.frost_ward.duration=6.5
+override.talent.avalanche.multi_strike_chance_to_strike_twice=0.3
+```
+
+| Kind | Record | Example |
+| --- | --- | --- |
+| `ability` | an ability of the hero, a talent, a weapon or a relic | `override.ability.ice_blitz.cooldown=90` |
+| `hero` | the hero | `override.hero.rime.anima_per_winter_orb=8` |
+| `talent` | a talent of the build | `override.talent.bursting_swallows.proc_chance=0.2` |
+| `aspect` | an aspect of the build | `override.aspect.amethyst_splinters.debuff_damage_percentage=0.05` |
+| `sigil` | a sigil of the build | `override.sigil.hunters_focus.additional_haste_rating=60` |
+| `protective_enchant` | a protective enchant of the build | `override.protective_enchant.the_mountain.cooldown_seconds=300` |
+| `glyph` | a glyph of the build | `override.glyph.the_monarch.cooldown_acceleration=0.2` |
+| `relic` | an equipped relic | `override.relic.gilded_broach.health_threshold=0.5` |
+| `weapon` | the equipped weapon. The numbers of its ability are of kind `ability` | `override.ability.icicles_of_anzhyr.aoe_volley_interval=2` |
+| `legendary` | an equipped legendary | `override.legendary.frostwyrms_spite.stack_buff_for_instant_single_damage_max_num_stacks=20` |
+| `gem` | a gem node the hero's gem power activates | `override.gem.might_of_the_minotaur.primary_stat_increase=0.05` |
+
+The record is the game's name in snake case. The value names are the game's tuning names in snake case, and the editor
+completes them. A value is a number of at least 0, or any number where the game's own is below 0. It takes a fraction
+unless it is a count, such as stacks, charges, targets, hits or ticks. A count takes a whole number of at most 10,000. An
+ability has five more values:
+
+| Value | Unit | Range |
+| --- | --- | --- |
+| `coefficient` | the ability's damage as a factor of the main stat: 2.2 is 220% | a number of at least 0 |
+| `cast_time` | seconds | a number of at least 0 |
+| `cooldown` | seconds | a number of at least 0 |
+| `charges` | charges | a whole number from 1 to 10,000 |
+| `damage_multiplier` | a factor of the ability's damage: 1.1 is 10% more | a number of at least 0 |
+
+- An override replaces the base value. Talents and gear apply after it.
+- A value of an aspect, sigil, protective enchant or glyph has one number for each rank. An override sets the number of
+  every rank, and results name the default of the equipped rank.
+- Each rank of a gem node is a record of its own: `might_of_the_minotaur` and `might_of_the_minotaur_ii`. A build has the nodes its
+  gem power activates, and those of the same colour that Anomalous Residue can activate in a dungeon with Anomalous Orbs.
+- `coefficient` and an ability's own tuning value of the same number, such as `intellect_coefficient`, set the same value.
+  A profile has one of the two.
+- `coefficient` is that of the ability's damage. Its heals and absorbs have their own values, and a hit defined as a share
+  of the main hit changes with it.
+- Of two lines of one value, the later one wins.
+- A line that matches nothing in the build is a problem of its line.
+- A number that gives a fight no end, an error or no finite result, or a fight that takes over 10 seconds of real time (60 in
+  the browser app), ends the sim with one problem that names its overrides:
+  `The fight has no end with these overrides: talent.bursting_swallows.proc_chance=1`.
+- Results and reports name each override with its default.
+- On the **Sim** page, the **Overrides** card on Modes has the overrides of every run, and **Overrides** on a **Compare** row
+  those of that run alone. The row's own wins.
+- On the command line, `--override ability.frost_bolt.coefficient=2.2` is the line at the top of each file. It is repeatable.
+- The [editor](VSCODE_EXTENSION.md#overrides-and-copies) completes the names, with each value's default.
+
+### Copies of a profile
+
+A file has one profile and any number of copies of it. Each is a sim of its own, and the result has a row for each:
+
+```
+override.ability.frost_bolt.coefficient=2.2
+
+rime="Base"
+talents=avalanche/coalescing_frost
+override.ability.ice_comet.damage_multiplier=1.1
+actions+=/frost_bolt
+
+copy="Longer blitz"
+override.ability.ice_blitz.cooldown=90
+
+copy="No blitz change",Base
+talents=avalanche/chilling_finesse
+```
+
+`copy=<name>` copies the profile directly above it, and `copy=<name>,<source>` the named profile above it. A copy has its
+source's lines, then its own: `key=value` replaces the source's lines of that key, `key+=value` adds to them, and an
+override replaces the source's override of the same value.
+
+An override's place in the file sets the profiles it applies to:
+
+| Section | Lines | An override applies to |
+| --- | --- | --- |
+| top | above the hero line | every profile of the file |
+| profile | from the hero line to the first `copy=` | that profile, and each copy made from it |
+| copy | from a `copy=` line to the next | that copy, and each copy made from it |
+
+| Override | Base | Longer blitz | No blitz change |
+| --- | --- | --- | --- |
+| `frost_bolt.coefficient` | yes | yes | yes |
+| `ice_comet.damage_multiplier` | yes | yes | yes |
+| `ice_blitz.cooldown` | | yes | |
+
+- An override applies to those of its profiles with a use for it, and is a problem of its line when none has one.
+- Settings, the dungeon, the party and the damage pattern are the whole file's, wherever they are.
+
 ## The party
 
 A party is 4 heroes, and the simulated hero alone casts. With no `party_member` line the other three are the standard
@@ -288,6 +386,8 @@ A DPS hero ranks by DPS. A tank or a healer ranks by a [focus](#focus-of-a-tank-
 - **The total** is on each card before a run, and changes with the picks: the items of Droptimizer, the combinations of
   Best in bag, and the changes in the first round of the customization optimizer. Above 300,000 the card has a warning:
   the run takes long, and fewer picks give a faster result.
+- **[Overrides](#overrides)** apply to the current build and to every candidate. An override of a record a candidate lacks,
+  such as a Legendary it takes off, is left out for that candidate alone.
 
 ### Droptimizer
 
@@ -485,7 +585,7 @@ dotnet run --project src/FellowshipSim.Cli -c Release -- --profile data/profiles
 `simfell` writes the result to stdout and its progress to stderr. Each setting option is a line added at the end of the
 profile. A profile with no sim settings has 100 iterations here. `simfell --help` describes every option:
 
-- Settings: `--iterations`, `--target-error`, `--duration`, `--targets`, `--dungeon <name|file>`, `--seed`, `--threads`,
+- Settings: `--iterations`, `--target-error`, `--duration`, `--targets`, `--dungeon <name|file>`, `--seed`, `--threads`, `--override`,
   `--reactions <on|off>`, `--proc-reaction <ms>`
 - Logged fight: `--import-fight <file>` with `--player <id|name>`
 - Gear rankings: `--rank` and [its options](#rank-gear-from-the-command-line)
@@ -503,8 +603,8 @@ dotnet run --project src/FellowshipSim.Cli -c Release -- --profile imported.simc
 
 ### Rank gear from the command line
 
-`--rank <droptimizer|best-in-bag|customizations>` runs one of the [gear rankings](#gear-rankings) on one profile. An
-option without its ranking is a usage error.
+`--rank <droptimizer|best-in-bag|customizations>` runs one of the [gear rankings](#gear-rankings) on one profile, from a
+file with no `copy=` lines. An option without its ranking is a usage error.
 
 | Ranking | Option | Value |
 | --- | --- | --- |

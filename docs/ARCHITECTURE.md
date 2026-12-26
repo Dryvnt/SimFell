@@ -40,6 +40,11 @@
 - `Catalog` has every hero, talent and piece of content from class lists written at build time. A new class with its ID
   constant and a public parameterless constructor needs no registration.
 - Talents attach to the hero in `Bind`. Abilities never check for talents.
+- `Core/Overrides` has the game values one sim replaces, `EngineOverrides`. The hero has them before its abilities are
+  built, and each ability reads its own in its base values, so talents and gear apply after them.
+- A hero with overrides has a `FightGuard`. It counts the rolls, events, casts and resource changes of one instant and checks
+  the stack at each, reads the clock once in 1,024 of them, and stops a fight that has no end or takes over 10 seconds, 60 in
+  the browser app. A hero with none has no guard.
 - An action list is parsed with Superpower. A traced program (`AplProgram.BindTraced`) keeps each decision for the APL
   Debugger, and its fight has the same casts as an untraced one.
 

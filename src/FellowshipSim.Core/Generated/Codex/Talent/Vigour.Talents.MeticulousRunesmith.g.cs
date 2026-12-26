@@ -27,5 +27,18 @@ partial class MeticulousRunesmith
         public const double SkillshotAoeProjectileTalentIncreasedCriticalStrikeChance = 0.25;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbsorbConsumptionScaler { get; internal set; } = Constants.AbsorbConsumptionScaler;
+        public double AbsorbDuration { get; internal set; } = Constants.AbsorbDuration;
+        public double AbsorbValueIntellectLimit { get; internal set; } = Constants.AbsorbValueIntellectLimit;
+        public double HealToAbsorbScaler { get; internal set; } = Constants.HealToAbsorbScaler;
+        public double PingPongPassiveDamageAndHealScaler { get; internal set; } = Constants.PingPongPassiveDamageAndHealScaler;
+        public double SpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier { get; internal set; } = Constants.SpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier;
+        public double SkillshotAoeProjectileTalentIncreasedCriticalStrikeChance { get; internal set; } = Constants.SkillshotAoeProjectileTalentIncreasedCriticalStrikeChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

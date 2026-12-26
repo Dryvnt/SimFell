@@ -22,4 +22,14 @@ partial class Attack
 
         public const int SwingTimer = 3;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityRange { get; internal set; } = Attack.AbilityRange;
+        public double HitVisualDelay { get; internal set; } = Constants.HitVisualDelay;
+        public double StrengthCoefficient { get; internal set; } = Constants.StrengthCoefficient;
+        public double SwingTimer { get; internal set; } = Constants.SwingTimer;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

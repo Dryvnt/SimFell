@@ -50,4 +50,23 @@ partial class LifePetal
 
         public const int MaxCharges = 2;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = LifePetal.AbilityGlobalCooldown;
+        public double AbilityCost { get; internal set; } = LifePetal.AbilityCost;
+        public double BurstHealReduceExponentialPerTick { get; internal set; } = Constants.BurstHealReduceExponentialPerTick;
+        public double HealHealPeriod { get; internal set; } = Constants.HealHealPeriod;
+        public double HealIntellectCoefficient { get; internal set; } = Constants.HealIntellectCoefficient;
+        public double HealSpread { get; internal set; } = Constants.HealSpread;
+        public double HealRadius { get; internal set; } = Constants.HealRadius;
+        public double HealingTotemIncreasedCritChance { get; internal set; } = Constants.HealingTotemIncreasedCritChance;
+        public double IncreasedHealOnLowHealthTargetHealMultiplier { get; internal set; } = Constants.IncreasedHealOnLowHealthTargetHealMultiplier;
+        public double LifeTime { get; internal set; } = Constants.LifeTime;
+        public double LowestPossibleHealScale { get; internal set; } = Constants.LowestPossibleHealScale;
+        public double ManaCost { get; internal set; } = Constants.ManaCost;
+        public int MaxCharges { get; internal set; } = Constants.MaxCharges;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

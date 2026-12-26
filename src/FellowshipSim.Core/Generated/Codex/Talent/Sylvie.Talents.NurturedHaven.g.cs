@@ -19,5 +19,14 @@ partial class NurturedHaven
         public const int ReducedCooldownDespawnProjectileTurretReductionInSeconds = 1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double ReducedCooldownDespawnDurationalAoeHealPlacementReductionInSeconds { get; internal set; } = Constants.ReducedCooldownDespawnDurationalAoeHealPlacementReductionInSeconds;
+        public double ReducedCooldownDespawnHealingAoeTotemReductionInSeconds { get; internal set; } = Constants.ReducedCooldownDespawnHealingAoeTotemReductionInSeconds;
+        public double ReducedCooldownDespawnProjectileTurretReductionInSeconds { get; internal set; } = Constants.ReducedCooldownDespawnProjectileTurretReductionInSeconds;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

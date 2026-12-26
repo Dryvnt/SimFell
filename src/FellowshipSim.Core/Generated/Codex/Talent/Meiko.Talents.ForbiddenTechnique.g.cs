@@ -29,5 +29,19 @@ partial class ForbiddenTechnique
         public const int MeleeDamageImmediateSelfBuffTalentDamageBuilderTargetCountThreshold = 5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double DamageBuilderDuration { get; internal set; } = Constants.DamageBuilderDuration;
+        public int DamageBuilderMaxStackCount { get; internal set; } = Constants.DamageBuilderMaxStackCount;
+        public double MeleeDamageImmediateSelfBuffTalentDamageBuilderDamageDealtMultiplier { get; internal set; } = Constants.MeleeDamageImmediateSelfBuffTalentDamageBuilderDamageDealtMultiplier;
+        public double MeleeDamageImmediateSelfBuffTalentDamageBuilderDamageRadius { get; internal set; } = Constants.MeleeDamageImmediateSelfBuffTalentDamageBuilderDamageRadius;
+        public double MeleeDamageImmediateSelfBuffTalentDamageBuilderDamageReductionDuration { get; internal set; } = Constants.MeleeDamageImmediateSelfBuffTalentDamageBuilderDamageReductionDuration;
+        public double MeleeDamageImmediateSelfBuffTalentDamageBuilderDamageReductionPerStack { get; internal set; } = Constants.MeleeDamageImmediateSelfBuffTalentDamageBuilderDamageReductionPerStack;
+        public double MeleeDamageImmediateSelfBuffTalentDamageBuilderPeriod { get; internal set; } = Constants.MeleeDamageImmediateSelfBuffTalentDamageBuilderPeriod;
+        public int MeleeDamageImmediateSelfBuffTalentDamageBuilderTargetCountThreshold { get; internal set; } = Constants.MeleeDamageImmediateSelfBuffTalentDamageBuilderTargetCountThreshold;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

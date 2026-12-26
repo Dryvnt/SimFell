@@ -24,4 +24,15 @@ partial class Shoot
 
         public const double SwingTimer = 2.4;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityRange { get; internal set; } = Shoot.AbilityRange;
+        public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
+        public double ProcChance { get; internal set; } = Constants.ProcChance;
+        public double ProcDuration { get; internal set; } = Constants.ProcDuration;
+        public double SwingTimer { get; internal set; } = Constants.SwingTimer;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

@@ -56,4 +56,28 @@ partial class BrilliantFlash
 
         public const double VisualDelay = 0.2;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = BrilliantFlash.AbilityGlobalCooldown;
+        public double AbilityCost { get; internal set; } = BrilliantFlash.AbilityCost;
+        public double AbilityRange { get; internal set; } = BrilliantFlash.AbilityRange;
+        public double ActiveCooldownReductionCooldownReduction { get; internal set; } = Constants.ActiveCooldownReductionCooldownReduction;
+        public double DamageStrengthCoefficient { get; internal set; } = Constants.DamageStrengthCoefficient;
+        public double DotHotDirectValueToPeriodicValueScaler { get; internal set; } = Constants.DotHotDirectValueToPeriodicValueScaler;
+        public double DotHotDuration { get; internal set; } = Constants.DotHotDuration;
+        public double DotHotPeriod { get; internal set; } = Constants.DotHotPeriod;
+        public double HealStrengthCoefficient { get; internal set; } = Constants.HealStrengthCoefficient;
+        public double ResourceCost { get; internal set; } = Constants.ResourceCost;
+        public double SelfTargetHealScaler { get; internal set; } = Constants.SelfTargetHealScaler;
+        public int BuffedTargetedCastedHealOrDamageAoeDamageDamageScalingTargetCountThreshold { get; internal set; } = Constants.BuffedTargetedCastedHealOrDamageAoeDamageDamageScalingTargetCountThreshold;
+        public double BuffedTargetedCastedHealOrDamageAoeDamageMaxRange { get; internal set; } = Constants.BuffedTargetedCastedHealOrDamageAoeDamageMaxRange;
+        public double BuffedTargetedCastedHealOrDamageAoeHealMaxRange { get; internal set; } = Constants.BuffedTargetedCastedHealOrDamageAoeHealMaxRange;
+        public double BuffedTargetedCastedHealOrDamageProcConsumedMainTargetScaler { get; internal set; } = Constants.BuffedTargetedCastedHealOrDamageProcConsumedMainTargetScaler;
+        public double BuffedTargetedCastedHealOrDamageProcConsumedMaxManaFractionGain { get; internal set; } = Constants.BuffedTargetedCastedHealOrDamageProcConsumedMaxManaFractionGain;
+        public double TalentPowerScaler { get; internal set; } = Constants.TalentPowerScaler;
+        public double VisualDelay { get; internal set; } = Constants.VisualDelay;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

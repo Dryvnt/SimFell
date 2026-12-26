@@ -22,11 +22,11 @@ public sealed class SimfellCommand : RootCommand
     public const string Summary = """
         Runs a Monte Carlo sim of a simc profile. The action list is the profile's actions lines, and its sim settings (iterations=, duration=, a dungeon's lines and the rest the Sim page writes) are the defaults of the options below: each sim setting option is a line added at the end of the profile, and the last line of a setting is the setting.
 
-        Two or more --profile options sim the profiles in turn, each as its own sim with the same options. Their result is one row for each profile with its hero, role, DPS, HPS and DTPS.
+        Two or more --profile options sim the profiles in turn, each as its own sim with the same options. Their result is one row for each profile with its hero, role, DPS, HPS and DTPS. A file with copy= lines is one profile for its hero line and one for each copy.
 
-        --import-fight, --player, --print-profile and --rank are options of one profile.
+        --import-fight, --player and --print-profile are options of one --profile file, and apply to each profile of it.
 
-        --rank ranks changes to the profile's gear in place of its sim, as the modes of the Sim page do. Each ranking has options of its own, and an option without its ranking is an error.
+        --rank is an option of one profile. It ranks changes to the profile's gear in place of its sim, as the modes of the Sim page do. Each ranking has options of its own, and an option without its ranking is an error.
 
         Progress is on stderr. Ctrl+C cancels the sim (exit code 130).
         """;
@@ -37,7 +37,7 @@ public sealed class SimfellCommand : RootCommand
 
     public Option<string[]> Profile { get; } = new("--profile")
     {
-        Description = "Profile to simulate. A relative path is relative to the current directory. Repeatable, once for each profile.",
+        Description = "Profile to simulate. A relative path is relative to the current directory. Repeatable, once for each file.",
         HelpName = FileHelpName,
         Required = true,
         Arity = ArgumentArity.OneOrMore,
@@ -112,6 +112,12 @@ public sealed class SimfellCommand : RootCommand
         HelpName = "ms",
         CustomParser = Number(ms => ms >= 0, "a number of milliseconds of at least 0"),
         AllowMultipleArgumentsPerToken = true,
+    };
+
+    public Option<string[]> Override { get; } = new("--override")
+    {
+        Description = "Replaces one game value in every profile: ability.frost_bolt.coefficient=2.2 is the line override.ability.frost_bolt.coefficient=2.2 at the top of each file. A profile's own override of the same value wins. Repeatable, once for each value.",
+        HelpName = "kind.record.value=number",
     };
 
     public Option<string?> ImportFight { get; } = new("--import-fight")
@@ -255,11 +261,19 @@ public sealed class SimfellCommand : RootCommand
         {
             if (result.Tokens.Any(t => string.IsNullOrWhiteSpace(t.Value))) result.AddError("--profile is required.");
         });
+        Override.Validators.Add(result =>
+        {
+            foreach (var token in result.Tokens)
+            {
+                if (EngineOverrideLine.Read(EngineOverrideLine.Prefix + token.Value, out var problem) == null)
+                    result.AddError($"--override is <kind>.<record>.<value>=<number>, not '{token.Value}': {problem!.Text}.");
+            }
+        });
         Reactions.AcceptOnlyFromAmong(On, Off);
         Format.AcceptOnlyFromAmong([.. Formats]);
         foreach (var option in new Option[]
                  {
-                     Profile, Iterations, TargetError, Duration, Dungeon, Targets, Seed, Threads, Reactions, ProcReaction, ImportFight, Player,
+                     Profile, Iterations, TargetError, Duration, Dungeon, Targets, Seed, Threads, Reactions, ProcReaction, Override, ImportFight, Player,
                      Rank, From, League, Difficulty, DropRarity, DropTempers, LeaveOut, Lock, Kinds, Rounds, Candidates, MaxLegendaries, Focus, PrintProfile, Format, Output,
                  })
         {

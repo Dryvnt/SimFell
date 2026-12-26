@@ -50,4 +50,26 @@ partial class ShatterEarth
 
         public const int TargetCountDamageScalingThreshold = 1;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = ShatterEarth.AbilityGlobalCooldown;
+        public double AbilityDuration { get; internal set; } = ShatterEarth.AbilityDuration;
+        public double AbilityPeriod { get; internal set; } = ShatterEarth.AbilityPeriod;
+        public double AbilityRange { get; internal set; } = ShatterEarth.AbilityRange;
+        public double AbilityRadius { get; internal set; } = ShatterEarth.AbilityRadius;
+        public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
+        public double CooldownReductionReductionInSeconds { get; internal set; } = Constants.CooldownReductionReductionInSeconds;
+        public double Cost { get; internal set; } = Constants.Cost;
+        public double DotAgilityCoefficient { get; internal set; } = Constants.DotAgilityCoefficient;
+        public double HeroAbilitySpamProtectionCooldownDefaultDuration { get; internal set; } = Constants.HeroAbilitySpamProtectionCooldownDefaultDuration;
+        public double MaxRangeDown { get; internal set; } = Constants.MaxRangeDown;
+        public double MaxRangeUp { get; internal set; } = Constants.MaxRangeUp;
+        public double EarthTalentIncreasedDamageDamageMultiplier { get; internal set; } = Constants.EarthTalentIncreasedDamageDamageMultiplier;
+        public double TauntTotemTalentBuffAfterDestroyedAbilityDamageIncrease { get; internal set; } = Constants.TauntTotemTalentBuffAfterDestroyedAbilityDamageIncrease;
+        public double Spread { get; internal set; } = Constants.Spread;
+        public int TargetCountDamageScalingThreshold { get; internal set; } = Constants.TargetCountDamageScalingThreshold;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

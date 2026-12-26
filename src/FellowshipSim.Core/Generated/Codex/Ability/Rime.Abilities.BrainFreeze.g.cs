@@ -24,4 +24,13 @@ partial class BrainFreeze
 
         public const int SilenceDuration = 4;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityRange { get; internal set; } = BrainFreeze.AbilityRange;
+        public double GECCooldownStaticC { get; internal set; } = Constants.GECCooldownStaticC;
+        public double SilenceDuration { get; internal set; } = Constants.SilenceDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

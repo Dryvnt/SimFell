@@ -54,4 +54,26 @@ partial class DawnbreakerOrb
 
         public const double InstantResourceGainBuffRuneAbilityEnhancementMultiplier = 1.2;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = DawnbreakerOrb.AbilityGlobalCooldown;
+        public double AbilityCost { get; internal set; } = DawnbreakerOrb.AbilityCost;
+        public double DamageIntellectCoefficient { get; internal set; } = Constants.DamageIntellectCoefficient;
+        public double HealIntellectCoefficient { get; internal set; } = Constants.HealIntellectCoefficient;
+        public double HealAppliesAbsorbAbsorbDuration { get; internal set; } = Constants.HealAppliesAbsorbAbsorbDuration;
+        public double ManaCost { get; internal set; } = Constants.ManaCost;
+        public double OrbLifetime { get; internal set; } = Constants.OrbLifetime;
+        public double OrbRadius { get; internal set; } = Constants.OrbRadius;
+        public double OrbTravelSpeed { get; internal set; } = Constants.OrbTravelSpeed;
+        public double ResourceCost { get; internal set; } = Constants.ResourceCost;
+        public double ResourceFractionGainPerHit { get; internal set; } = Constants.ResourceFractionGainPerHit;
+        public double SpiritProcBuffNextRuneSpenderIncreasedPowerDuration { get; internal set; } = Constants.SpiritProcBuffNextRuneSpenderIncreasedPowerDuration;
+        public double SpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier { get; internal set; } = Constants.SpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier;
+        public double TalentIncreasedCriticalStrikeChance { get; internal set; } = Constants.TalentIncreasedCriticalStrikeChance;
+        public double TalentPingPongPassiveDamageAndHealScaler { get; internal set; } = Constants.TalentPingPongPassiveDamageAndHealScaler;
+        public double InstantResourceGainBuffRuneAbilityEnhancementMultiplier { get; internal set; } = Constants.InstantResourceGainBuffRuneAbilityEnhancementMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }
