@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using FellowshipSim.Engine;
@@ -97,5 +98,25 @@ public class ReplayScriptBuilderTests
         Assert.Equal(1022, hits[0].UnblockedAmount);
         Assert.Equal(1022, hits[0].DealtAmount);
         Assert.Equal(4570, hits[1].UnblockedAmount);
+    }
+
+    [Theory]
+    [InlineData("en-US")]
+    [InlineData("da-DK")]
+    [InlineData("fa-IR")]
+    [InlineData("th-TH")]
+    public void The_Fight_Date_Is_The_Same_In_Every_Culture(string culture)
+    {
+        var current = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            using var script = JsonDocument.Parse(ReplayScriptBuilder.Build(Encoding.UTF8.GetBytes(Fight($"[{Combatant}]").Replace("\"report_start_time\": 1000", "\"report_start_time\": 1798391200900")), 1));
+            Assert.Equal("2026-12-27T17:06:41Z", script.RootElement.GetProperty("fight_date").GetString());
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = current;
+        }
     }
 }
