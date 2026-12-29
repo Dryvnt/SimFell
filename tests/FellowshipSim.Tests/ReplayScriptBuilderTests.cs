@@ -79,6 +79,22 @@ public class ReplayScriptBuilderTests
         """;
 
     [Theory]
+    [InlineData(1500, 0.01)]
+    [InlineData(5000, 4.9)]
+    public void An_Enemy_Is_There_From_The_Cast_Of_The_Hit_That_First_Shows_It(double hitAt, double arises)
+    {
+        var raw = Encoding.UTF8.GetBytes($$"""
+            { "report_code": "rf7qpV3tATCx86hN", "report_start_time": 1000,
+              "fight": { "id": 6, "name": "Wraithtide Vault", "startTime": 100, "endTime": 9000, "friendlyPlayers": [1] },
+              "master_data": { "actors": [ { "id": 1, "name": "Frost", "type": "Player", "subType": "Rime" }, { "id": 2, "name": "Enemy", "type": "NPC", "subType": "NPC" } ], "abilities": [] },
+              "events": [ {{Combatant}}, { "timestamp": 110, "type": "cast", "sourceID": 1, "targetID": -1, "abilityGameID": 7 },
+                { "timestamp": {{hitAt}}, "type": "damage", "sourceID": 1, "targetID": 2, "abilityGameID": 7, "amount": 1 } ] }
+            """);
+        var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, 1));
+        Assert.Equal(arises, Assert.Single(script.Commands, c => c.Kind == CommandKind.EnemyArise).Time, 9);
+    }
+
+    [Theory]
     [InlineData(1, 5, 1)]
     [InlineData(47, 0, 47)]
     [InlineData(1, 0, null)]

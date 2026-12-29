@@ -20,6 +20,7 @@ public static class ReplayScriptBuilder
     private const double HealthSampleStep = 0.01;
 
     private const double LoneCastBeforeBeginCastMs = 500;
+    private const double MaxLaunchToHitMs = 3000;
 
     private const int LoneCastLookahead = 5;
 
@@ -342,6 +343,7 @@ public static class ReplayScriptBuilder
                     _gameMode = rawEvent.GameMode;
                     break;
             }
+            SeeLaunchTarget(in rawEvent);
             SeeEnemies(in rawEvent);
             SampleEnemyHealth(in rawEvent);
             FollowPlayerDeath(in rawEvent);
@@ -353,6 +355,17 @@ public static class ReplayScriptBuilder
                 _playerActions.Add(rawEvent);
             }
             AddAuraDamageResources(in rawEvent);
+        }
+
+        private readonly Dictionary<long, double> _launches = new();
+
+        private void SeeLaunchTarget(in RawEvent rawEvent)
+        {
+            if (rawEvent.SourceId != _playerId) return;
+            var abilityId = (long)rawEvent.AbilityGameId;
+            if (rawEvent.Type is RawEventType.Cast or RawEventType.BeginChannel) _launches[abilityId] = rawEvent.Timestamp;
+            if (rawEvent.Type != RawEventType.Damage || !_launches.TryGetValue(abilityId, out var launched) || rawEvent.Timestamp - launched > MaxLaunchToHitMs) return;
+            See(rawEvent.TargetId, rawEvent.TargetInstance, launched, in rawEvent.TargetResources);
         }
 
         private void SeeEnemies(in RawEvent rawEvent)
@@ -375,7 +388,8 @@ public static class ReplayScriptBuilder
                 _lifetimes[key] = lifetime = new EnemyLifetime(timestamp);
                 _enemyOrder.Add(key);
             }
-            lifetime.LastSeen = timestamp;
+            lifetime.FirstSeen = Math.Min(lifetime.FirstSeen, timestamp);
+            lifetime.LastSeen = Math.Max(lifetime.LastSeen, timestamp);
             if (resources.HasMaxHitPoints && resources.MaxHitPoints > 0) lifetime.MaxHp = Math.Max(lifetime.MaxHp, resources.MaxHitPoints);
         }
 
