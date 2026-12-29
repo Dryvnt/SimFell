@@ -981,7 +981,7 @@ public class AeonaTests
         Assert.Single(hero.Legendaries);
         Assert.Equal(30.0, hero.UnfoldingDoom.Cooldown.TotalSeconds, 3);
         Assert.Equal(15.0, hero.UnfoldingDoom.DebuffDurationSeconds);
-        Assert.Equal(0.66667 * 94, hero.UnfoldingDoom.ManaCostAt(ctx.CurrentTime), 6);
+        Assert.Equal(94, hero.UnfoldingDoom.ManaCostAt(ctx.CurrentTime));
         Assert.Equal(0.0, hero.TimeShard.ExtraCritChance(ctx));
         enemy.Auras.Apply(UnfoldingDoom.Debuff, ctx.CurrentTime);
         Assert.Equal(1.0, hero.TimeShard.ExtraCritChance(ctx));

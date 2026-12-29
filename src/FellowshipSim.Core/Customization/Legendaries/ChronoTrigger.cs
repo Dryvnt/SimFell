@@ -9,7 +9,6 @@ public partial class ChronoTrigger : Legendary
         if (hero is not Aeona aeona) return;
         var doom = aeona.UnfoldingDoom;
         doom.ScaleCooldown(Tuned.AbilityDamageIncreaseCooldownMultiplier);
-        doom.ManaCostMultipliers.Add(_ => Tuned.AbilityDamageIncreaseManaMultiplier);
         doom.DebuffDurationSeconds *= Tuned.AbilityDamageIncreaseDurationMultiplier;
         aeona.EchoesOfRuin.PeriodScaler = ctx => TickScaler(aeona, ctx);
         aeona.EntropysClaim.PeriodScaler = ctx => TickScaler(aeona, ctx);
