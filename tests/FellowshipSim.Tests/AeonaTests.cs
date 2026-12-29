@@ -6,6 +6,7 @@ using FellowshipSim.Core.Heroes.Aeona;
 using FellowshipSim.Core.Heroes.Aeona.Abilities;
 using FellowshipSim.Core.Heroes.Aeona.Talents;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Engine.Replay;
 using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
@@ -361,6 +362,42 @@ public class AeonaTests
         var released = heals.Where(h => h.Ability == hero.EpochBreak).ToList();
         Assert.Equal(4, released.Count);
         Assert.All(released, h => Assert.Equal(gathered, h.Raw, 6));
+    }
+
+    [Fact]
+    public void The_Replay_Compares_Effect_2613_And_Not_2612_And_2822_That_Logs_Never_Show()
+    {
+        var (_, hero, _) = Fight([HasteningDoom.TalentId]);
+        var compared = ModeledAuras.LogIds(hero);
+        Assert.Contains(1_002_613, compared);
+        Assert.DoesNotContain(1_002_612, compared);
+        Assert.DoesNotContain(1_002_822, compared);
+    }
+
+    [Fact]
+    public void Aeonas_Death_Ends_Epoch_Break()
+    {
+        var (ctx, hero, enemy) = Fight();
+        hero.GainResource(Hero.SpiritPoints, 100, ctx);
+        hero.EpochBreak.Execute(ctx, enemy);
+        Assert.True(hero.CastsAreFree(ctx.CurrentTime));
+
+        ctx.Kill(ctx.HeroMember);
+
+        Assert.False(hero.CastsAreFree(ctx.CurrentTime));
+    }
+
+    [Fact]
+    public void Aeonas_Death_Ends_Hastening_Doom()
+    {
+        var (ctx, hero, enemy) = Fight([HasteningDoom.TalentId]);
+        var before = hero.GetHaste(ctx.CurrentTime);
+        hero.UnfoldingDoom.Execute(ctx, enemy);
+        Assert.Equal(before + 0.2, hero.GetHaste(ctx.CurrentTime), 9);
+
+        ctx.Kill(ctx.HeroMember);
+
+        Assert.Equal(before, hero.GetHaste(ctx.CurrentTime), 9);
     }
 
     [Fact]

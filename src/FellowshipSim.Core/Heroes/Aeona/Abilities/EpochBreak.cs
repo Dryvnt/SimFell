@@ -2,11 +2,10 @@ namespace FellowshipSim.Core.Heroes.Aeona.Abilities;
 
 public partial class EpochBreak : AeonaAbility
 {
-    public const int BuffEffectId = 2612;
     public const int MemberEffectId = 2613;
     public const double PausedDeferredFateShare = 0.5;
 
-    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, BuffEffectId, t.Of<Tuning>().AbilityDuration));
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Internal(AbilityName, t.Of<Tuning>().AbilityDuration));
     public static readonly AuraDef MemberBuff = AuraDef.Tuned(t => AuraDef.Effect("Epoch Break: Paused", MemberEffectId, t.Of<Tuning>().AbilityDuration));
 
     private double _gathered;
@@ -19,6 +18,7 @@ public partial class EpochBreak : AeonaAbility
     public EpochBreak(Aeona owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         CastTime = SimTime.FromSeconds(AbilityCastTime);
+        owner.OnDied += ctx => owner.Auras.Remove(Buff, ctx.CurrentTime);
         owner.DeferredFate.ShareOverride = (member, now) =>
             member.Actor.Auras.HasAura(MemberBuff, now) ? Tuned.PausedDeferredFateShare : null;
     }
