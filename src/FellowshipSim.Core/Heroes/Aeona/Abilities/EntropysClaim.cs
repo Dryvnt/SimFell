@@ -20,6 +20,7 @@ public partial class EntropysClaim : AeonaAbility
     {
         var tuned = Tunings.Of<Tuning>();
         CastTime = SimTime.FromSeconds(AbilityCastTime);
+        TargetedOffensive = true;
         SetCooldown(AbilityCooldown);
         ManaCost = tuned.AbilityCost;
         Erosion = new AeonaDot(owner, ErosionEffectId, AbilityName, tuned.IntellectCoefficient, tuned.AbilityPeriod, tuned.AbilityDuration)
