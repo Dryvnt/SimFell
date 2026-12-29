@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using FellowshipSim.Core;
+using FellowshipSim.Core.Customization.Sigils;
 using FellowshipSim.Core.Dungeons.Affixes;
 using FellowshipSim.Core.Import;
 
@@ -41,6 +42,7 @@ public sealed class ReplayDriver
             logId => hero.Auras.Active(_ctx.CurrentTime).FirstOrDefault(a => a.LogId == logId)?.Stacks ?? 0,
             script.Observations.Heals.Where(h => h.Tick && h.Target == script.Player.Id).Select(h => new PlayerTick(h.AbilityId, h.Source, h.Time))
                 .Concat(script.Observations.HitsTaken.Where(h => h.Tick).Select(h => new PlayerTick(h.AbilityId, h.Source.Id, h.Time))));
+        _focusedHaste = new LoggedFocusedHaste(FreeDice ? [] : script.Observations.Auras.Where(a => a.Source.Id == script.Player.Id), _options.SameTickSeconds);
         _verifier = new ReplayVerifier(script, _options, hero, _logAuras);
         _oracle = new LogOutcomeSource(script, _options, _ledger, _verifier);
         _ctx.Outcomes = _options.FreeDiceSeed is { } seed
@@ -68,6 +70,8 @@ public sealed class ReplayDriver
     }
 
     private readonly bool _replaysHealth;
+
+    private readonly LoggedFocusedHaste _focusedHaste;
 
     private readonly HealthReplay? _health;
 
@@ -383,6 +387,12 @@ public sealed class ReplayDriver
         if (ability.HealsAnAlly && cmd.Target is null or { Id: <= 0 }
             && LoggedHealCasts.HealedPlayer(_script, cmd, _options.SameTickSeconds) is { } healed) member = _health?.Member(healed);
 
+        if (member == null && ability.HealsAnAlly && cmd.Kind == CommandKind.Cast && cmd.Target is null or { Id: <= 0 })
+        {
+            if (_focusedHaste.ShowsNoStackOf(ability, cmd.Time)) member = _ctx.HeroMember;
+            else if (_focusedHaste.RestartsAt(cmd.Time)) target = _ctx.ActiveEnemies.FirstOrDefault(e => e != _hero.CurrentTarget) ?? target;
+        }
+
         if (_hero.CurrentCast != null && !ability.IgnoresGcd)
         {
             var still = KeepsIssues ? _verifier.StillCasting(_ctx, ability) : null;
@@ -423,13 +433,13 @@ public sealed class ReplayDriver
             return;
         }
 
-        if (_options.CastProofDebuffIds.TryGetValue(cmd.AbilityId, out var proof) && !AppliedDebuff(proof, end.Time))
+        if (MissingProof(ability, end) is { } missing)
         {
             _handledCommands.Add(end);
             var at = SimTime.FromSeconds(end.Time);
             if (at >= cast.EndTime) at = SimTime.FromMilliseconds(cast.EndTime.Milliseconds - 1);
             _ctx.ScheduleAt(at, c => { if (_hero.CurrentCast == cast) c.CancelCast(_hero); }, cmd.AbilityName);
-            step.Note = (step.Note == null ? "" : step.Note + "; ") + $"The log completes {cmd.AbilityName} with no debuff: cancelled at its completion";
+            step.Note = (step.Note == null ? "" : step.Note + "; ") + $"The log completes {cmd.AbilityName} with no {missing}: cancelled at its completion";
             return;
         }
 
@@ -496,6 +506,12 @@ public sealed class ReplayDriver
         times = _script.Observations.Damage.Where(d => d.AbilityId == damageLogId).Select(d => d.Time).Order().ToArray();
         _logHitTimes[damageLogId] = times;
         return times;
+    }
+
+    private string? MissingProof(Ability ability, ReplayCommand end)
+    {
+        if (_options.CastProofDebuffIds.TryGetValue(end.AbilityId, out var proof) && !AppliedDebuff(proof, end.Time)) return "debuff";
+        return _focusedHaste.ShowsNoStackOf(ability, end.Time) ? HuntersFocus.Buff.Name : null;
     }
 
     private bool AppliedDebuff(int logId, double time) => _script.Observations.Auras.Any(a => a.AbilityId == logId
