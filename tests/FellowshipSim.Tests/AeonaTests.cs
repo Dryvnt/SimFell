@@ -827,6 +827,30 @@ public class AeonaTests
         Assert.Equal(before, hero.GetHaste(ctx.CurrentTime), 9);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Hastening_Doom_Ends_With_The_Last_Enemy_Under_Unfolding_Doom_Dead_Or_Gone(bool dies)
+    {
+        var (ctx, hero, enemy) = Fight([HasteningDoom.TalentId]);
+        var other = ctx.AddEnemy(2, 1, "Other", maxHealth: 100_000_000);
+        var before = hero.GetHaste(ctx.CurrentTime);
+
+        hero.UnfoldingDoom.Execute(ctx, enemy);
+        RunTo(ctx, 5);
+        hero.UnfoldingDoom.Execute(ctx, other);
+        RunTo(ctx, 10);
+        ctx.RemoveEnemy(other, defeated: dies, died: dies);
+        Assert.Equal(before + 0.2, hero.GetHaste(ctx.CurrentTime), 9);
+        RunTo(ctx, 20.1);
+        Assert.Equal(before, hero.GetHaste(ctx.CurrentTime), 9);
+
+        hero.UnfoldingDoom.Execute(ctx, enemy);
+        RunTo(ctx, 21);
+        ctx.RemoveEnemy(enemy, defeated: dies, died: dies);
+        Assert.Equal(before, hero.GetHaste(ctx.CurrentTime), 9);
+    }
+
     [Fact]
     public void Kind_Rewind_Takes_2_Seconds_Off_Temporal_Barrage_For_A_Time_Shard_On_Echoes_Of_Ruin()
     {

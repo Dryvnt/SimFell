@@ -1,3 +1,5 @@
+using FellowshipSim.Core.Heroes.Aeona.Abilities;
+
 namespace FellowshipSim.Core.Heroes.Aeona.Talents;
 
 public partial class HasteningDoom : Talent
@@ -15,5 +17,17 @@ public partial class HasteningDoom : Talent
         aeona.UnfoldingDoom.Doomed += (ctx, _) =>
             aeona.Auras.Apply(buff.WithDuration(aeona.UnfoldingDoom.DebuffDurationSeconds), ctx.CurrentTime);
         aeona.OnDied += ctx => aeona.Auras.Remove(Buff, ctx.CurrentTime);
+        aeona.FightBegun += fight => fight.EnemyDemising += (ctx, leaving) =>
+        {
+            var now = ctx.CurrentTime;
+            if (!leaving.Auras.HasAura(UnfoldingDoom.Debuff, now)) return;
+            var lastEnd = now;
+            foreach (var enemy in ctx.ActiveEnemies)
+            {
+                if (enemy != leaving && enemy.Auras.Get(UnfoldingDoom.Debuff, now) is { } doom && doom.ExpiresAt > lastEnd) lastEnd = doom.ExpiresAt;
+            }
+            aeona.Auras.Remove(Buff, now);
+            if (lastEnd > now) aeona.Auras.Apply(buff.WithDuration((lastEnd - now).TotalSeconds), now);
+        };
     }
 }
