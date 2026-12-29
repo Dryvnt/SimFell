@@ -262,6 +262,27 @@ public class AeonaTests
         Assert.All(bolts, b => Assert.Equal(1.91 * Int(hero) * 1.1 * (b.Crit ? 2 : 1), b.Amount, 6));
     }
 
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(0.3)]
+    [InlineData(0.8)]
+    public void Haste_Shortens_Temporal_Barrage_And_Keeps_Its_Five_Bolts(double haste)
+    {
+        var (ctx, hero, enemy) = Fight();
+        hero.Auras.Apply(AuraDef.Internal("test haste", 0, 1, StatModifier.Add(StatType.Haste, haste)), ctx.CurrentTime);
+        var channel = 2.0 / (1.0 + hero.GetHaste(ctx.CurrentTime));
+        var hits = Hits(hero);
+
+        ctx.BeginCast(hero, hero.TemporalBarrage, enemy);
+        RunTo(ctx, channel - 0.01);
+        Assert.NotNull(hero.CurrentChannel);
+        RunTo(ctx, channel + 0.01);
+        Assert.Null(hero.CurrentChannel);
+        RunTo(ctx, 3);
+
+        Assert.Equal(5, hits.Count(h => h.Id == TemporalBarrage.AbilityId));
+    }
+
     [Fact]
     public void Temporal_Barrage_And_Twilight_Skybolt_Cast_On_A_Member_Heal_It()
     {

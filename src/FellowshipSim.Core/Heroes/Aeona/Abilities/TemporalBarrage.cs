@@ -38,6 +38,12 @@ public partial class TemporalBarrage : AeonaAbility
         OnChannelTick(ctx, target, 1.0);
     }
 
+    public override void OnChannelBegin(SimulationContext ctx)
+    {
+        var milliseconds = Tuned.AbilityChannelTime * SimTime.MillisecondsPerSecond / (1.0 + Owner.GetHaste(ctx.CurrentTime));
+        ChannelDuration = SimTime.FromMilliseconds((long)Math.Ceiling(milliseconds));
+    }
+
     public override void OnChannelTick(SimulationContext ctx, EnemyTarget target, double fraction)
     {
         var now = ctx.CurrentTime;
