@@ -238,9 +238,7 @@ public sealed class ReplayVerifier
 
         var tol = _options.AuraToleranceSeconds;
         var shown = _logAuras.TrackedStateAt(cmd.Time - LogAuraLookBackSeconds);
-        var window = _logAuras.ChangeTimesBetween(cmd.Time - tol, cmd.Time + tol)
-            .Prepend(cmd.Time - tol)
-            .Select(t => _logAuras.TrackedStateAt(t)).ToList();
+        var window = _logAuras.TrackedStatesBetween(cmd.Time - tol, cmd.Time + tol);
         foreach (var id in engineState.Keys.Union(shown.Keys).OrderBy(id => _logAuras.NameOf(id)))
         {
             var engine = engineState.GetValueOrDefault(id);

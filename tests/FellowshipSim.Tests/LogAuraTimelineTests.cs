@@ -39,8 +39,22 @@ public class LogAuraTimelineTests
         Assert.False(log.GainedAfterAbsence(StealthId, 12.0, Tolerance));
     }
 
+    private static int[] StacksBetween(double from, double to, params LogAura[] auras) =>
+        [.. Timeline(auras).TrackedStatesBetween(from, to).Select(s => s.GetValueOrDefault(StealthId))];
+
+    [Fact]
+    public void Two_Stacks_Gained_At_One_Time_Are_Two_States() =>
+        Assert.Equal([2, 3, 4], StacksBetween(9.9, 10.1,
+            Aura(5.0, LogAuraType.ApplyBuff), Aura(6.0, LogAuraType.ApplyBuffStack, 2),
+            Aura(10.0, LogAuraType.ApplyBuffStack, 3), Aura(10.0, LogAuraType.ApplyBuffStack, 4)));
+
+    [Fact]
+    public void A_Restart_From_5_Stacks_Does_Not_Show_The_Counts_Between() =>
+        Assert.Equal([5, 0, 1], StacksBetween(9.9, 10.1,
+            Aura(5.0, LogAuraType.ApplyBuffStack, 5), Aura(10.0, LogAuraType.RemoveBuff), Aura(10.0, LogAuraType.ApplyBuff)));
+
     private static LogAuraTimeline Timeline(params LogAura[] events) => new(events, [StealthId], _ => 0);
 
-    private static LogAura Aura(double time, LogAuraType type) =>
-        new() { Time = time, Type = type, AbilityId = StealthId, AbilityName = "Brooding Shadows" };
+    private static LogAura Aura(double time, LogAuraType type, int? stack = null) =>
+        new() { Time = time, Type = type, AbilityId = StealthId, AbilityName = "Brooding Shadows", Stack = stack };
 }
