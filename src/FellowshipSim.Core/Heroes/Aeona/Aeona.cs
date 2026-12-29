@@ -114,7 +114,7 @@ public sealed partial class Aeona : Hero
         ChronaSpent += (ctx, _) => Auras.Apply(ConvergingTimelines.Buff, ctx.CurrentTime);
     }
 
-    public bool CastsAreFree(SimTime now) => Auras.HasAura(EpochBreak.Buff, now);
+    public bool InEpochBreak(SimTime now) => Auras.HasAura(EpochBreak.Buff, now);
 
     public bool ChronaSpenderIsFree(SimulationContext ctx, bool spend)
     {
@@ -129,6 +129,7 @@ public sealed partial class Aeona : Hero
     {
         if (amount <= 0) return;
         var now = ctx.CurrentTime;
+        if (InEpochBreak(now)) return;
         foreach (var multiplier in ChronaGainMultipliers) amount *= multiplier(now);
         GainResource(Chrona, amount, ctx, from);
     }

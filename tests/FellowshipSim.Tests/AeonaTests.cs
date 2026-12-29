@@ -380,11 +380,11 @@ public class AeonaTests
         var (ctx, hero, enemy) = Fight();
         hero.GainResource(Hero.SpiritPoints, 100, ctx);
         hero.EpochBreak.Execute(ctx, enemy);
-        Assert.True(hero.CastsAreFree(ctx.CurrentTime));
+        Assert.True(hero.InEpochBreak(ctx.CurrentTime));
 
         ctx.Kill(ctx.HeroMember);
 
-        Assert.False(hero.CastsAreFree(ctx.CurrentTime));
+        Assert.False(hero.InEpochBreak(ctx.CurrentTime));
     }
 
     [Fact]
@@ -398,6 +398,24 @@ public class AeonaTests
         ctx.Kill(ctx.HeroMember);
 
         Assert.Equal(before, hero.GetHaste(ctx.CurrentTime), 9);
+    }
+
+    [Fact]
+    public void Epoch_Break_Stops_Chrona_Gains_Until_It_Ends()
+    {
+        var (ctx, hero, enemy) = Fight();
+        hero.GainChrona(ctx, 20);
+        hero.GainResource(Hero.SpiritPoints, 100, ctx);
+        hero.EpochBreak.Execute(ctx, enemy);
+
+        hero.TimeShard.Execute(ctx, enemy);
+        Assert.Equal(20, hero.ChronaHeld);
+
+        RunTo(ctx, 6.1);
+        var hits = Hits(hero);
+        hero.TimeShard.Execute(ctx, enemy);
+        var hit = Assert.Single(hits, h => h.Id == TimeShard.AbilityId);
+        Assert.Equal(hit.Crit ? 29 : 26, hero.ChronaHeld);
     }
 
     [Fact]
