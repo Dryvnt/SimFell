@@ -62,6 +62,22 @@ public class ReplayScriptBuilderTests
         Assert.Equal([new ScriptedCast(0.05, 7), new ScriptedCast(0.05, 8), new ScriptedCast(0.06, 7)], casts);
     }
 
+    [Fact]
+    public void A_Revive_With_No_Logged_Death_Has_The_Death_At_The_First_Reading_Without_Health()
+    {
+        var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(Encoding.UTF8.GetBytes(Fight("[" + string.Join(", ", Combatant,
+            PlayerHit(110, 5000), PlayerHit(120, 4294955092), PlayerHit(125, 4294955092),
+            """{ "timestamp": 160, "type": "resurrect", "sourceID": 3, "targetID": 1, "abilityGameID": 9 }""") + "]")), 1));
+
+        Assert.Equal(0.02, Assert.Single(script.Commands, c => c.Kind == CommandKind.PlayerDeath).Time, 9);
+        Assert.Equal(0.06, Assert.Single(script.Commands, c => c.Kind == CommandKind.PlayerRevive).Time, 9);
+    }
+
+    private static string PlayerHit(double timestamp, long health) => $$"""
+        { "timestamp": {{timestamp}}, "type": "damage", "sourceID": 2, "targetID": 1, "abilityGameID": 8, "amount": 1,
+          "targetResources": { "hitPoints": {{health}}, "maxHitPoints": 10000 } }
+        """;
+
     [Theory]
     [InlineData(1, 5, 1)]
     [InlineData(47, 0, 47)]

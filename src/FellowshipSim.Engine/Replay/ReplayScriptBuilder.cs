@@ -457,16 +457,28 @@ public static class ReplayScriptBuilder
             var byPlayer = rawEvent.SourceId == _playerId;
             if (!_dead)
             {
-                if (rawEvent.Type != RawEventType.Death || !onPlayer) return;
+                var unloggedDeath = rawEvent.Type == RawEventType.Resurrect && onPlayer ? _downSince : null;
+                if (onPlayer) FollowDown(in rawEvent.TargetResources, rawEvent.Timestamp);
+                else if (byPlayer) FollowDown(in rawEvent.SourceResources, rawEvent.Timestamp);
+                if (unloggedDeath == null && (rawEvent.Type != RawEventType.Death || !onPlayer)) return;
                 _dead = true;
-                AddMoment(Rel(rawEvent.Timestamp), CommandKind.PlayerDeath, KindOrder.PlayerDeath);
-                return;
+                _downSince = null;
+                AddMoment(Rel(unloggedDeath ?? rawEvent.Timestamp), CommandKind.PlayerDeath, KindOrder.PlayerDeath);
+                if (unloggedDeath == null) return;
             }
             if ((rawEvent.Type == RawEventType.Resurrect && onPlayer) || (byPlayer && Alive(in rawEvent.SourceResources)) || (onPlayer && Alive(in rawEvent.TargetResources)))
             {
                 _dead = false;
                 AddMoment(Rel(rawEvent.Timestamp), CommandKind.PlayerRevive, KindOrder.PlayerRevive);
             }
+        }
+
+        private double? _downSince;
+
+        private void FollowDown(in RawUnitResources resources, double timestamp)
+        {
+            if (!resources.HasHitPoints || !resources.HasMaxHitPoints || resources.MaxHitPoints <= 0) return;
+            _downSince = Alive(in resources) ? null : _downSince ?? timestamp;
         }
 
         private void AddMoment(double time, CommandKind kind, KindOrder order)
