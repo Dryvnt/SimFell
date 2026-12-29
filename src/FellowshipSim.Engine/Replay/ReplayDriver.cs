@@ -100,11 +100,28 @@ public sealed class ReplayDriver
         return hero;
     }
 
+    private PartyComposition LoggedComposition()
+    {
+        var records = _script.Players.Values.Select(p => p.Hero is { } name ? GameHeroData.ByName(name) : null).OfType<GameHeroRecord>();
+        var composition = PartyComposition.Of(records.Select(r => r.Role));
+        return composition.IsValid ? composition : PartyComposition.Default;
+    }
+
+    private void TakeHeroDamageOf(PartyComposition composition)
+    {
+        _hero.EnemyDamageTakenAmp = composition.EnemyDamageTakenAmp;
+        foreach (var aura in composition.HeroAuras(_script.Difficulty ?? 0).Where(a => a.Changes(AuraDef.MaskOf(StatType.DamageScale))))
+        {
+            _hero.Auras.Apply(aura, _ctx.CurrentTime);
+        }
+    }
+
     public ReplayResult Run(CancellationToken cancellationToken = default)
     {
         _hero.ResetForIteration();
         StartFromLoggedResources();
         _hero.BeginFight(_ctx);
+        TakeHeroDamageOf(LoggedComposition());
         FollowSituationalAuras();
         FireDefensiveProcs();
         CarryOverAuras();
