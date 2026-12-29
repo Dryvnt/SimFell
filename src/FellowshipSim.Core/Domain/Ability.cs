@@ -257,6 +257,8 @@ public abstract class Ability
         }
     }
 
+    public virtual void OnChannelBegin(SimulationContext ctx) { }
+
     public virtual void OnChannelTick(SimulationContext ctx, EnemyTarget target, double fraction) { }
 
     public virtual void OnChannelEnd(SimulationContext ctx, EnemyTarget target, bool clipped) { }
