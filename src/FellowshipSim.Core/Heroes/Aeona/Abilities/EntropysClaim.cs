@@ -28,9 +28,9 @@ public partial class EntropysClaim : AeonaAbility
             TicksAtApplication = true,
             InstancePerApplication = true,
         };
-        Erosion.Dealt += (ctx, target, dealt, crit) =>
+        Erosion.Dealt += (ctx, target, dealt, _) =>
         {
-            GainChrona(ctx, crit, Tuned.ResourceGainPerTick, Tuned.ResourceGainCritPerTick, target);
+            Aeona.GainChrona(ctx, Tuned.ResourceGainCritPerTick, target);
             if (MassRelayShare is { } share) Aeona.MassRelay(ctx, this, dealt, share);
             else Aeona.Relay(ctx, this, dealt);
         };
