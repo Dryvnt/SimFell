@@ -25,7 +25,7 @@ public partial class EchoesOfDivinity : Talent
             }
             member.Actor.Auras.Apply(Buff, ctx.CurrentTime);
             if (cleanses.TryGetValue(member, out var earlier)) earlier.Stop(ctx);
-            cleanses[member] = PeriodicEffect.Begin(ctx, TalentName, Tuned.StaggerRemovalOverTimeDuration, Tuned.StaggerRemovalOverTimeTickInterval,
+            cleanses[member] = PeriodicEffect.BeginHasted(ctx, hero, TalentName, Tuned.StaggerRemovalOverTimeDuration, Tuned.StaggerRemovalOverTimeTickInterval,
                 tickOnStart: false, partialFinalTick: false,
                 onTick: (c, _) => aeona.DeferredFate.Cleanse(member,
                     Tuned.StaggerRemovalOverTimePercentageOfMaxHealth * aeona.MaxHealth(c.CurrentTime)));

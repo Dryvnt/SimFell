@@ -571,10 +571,13 @@ public class AeonaTests
         Assert.Equal(2.28 * Int(hero) * 1.1 * 1.15 * (shard.Crit ? 2 : 1), shard.Amount, 6);
     }
 
-    [Fact]
-    public void Echoes_Of_Divinity_Cleanses_2_5_Percent_Of_Max_Health_Each_Second_For_4_Seconds()
+    [Theory]
+    [InlineData(0.0, 4)]
+    [InlineData(0.6, 6)]
+    public void Echoes_Of_Divinity_Cleanses_2_5_Percent_Of_Max_Health_Each_Second_Over_Haste_For_4_Seconds(double haste, int ticks)
     {
         var (ctx, hero, enemy) = Fight([EchoesOfDivinity.TalentId]);
+        hero.Auras.Apply(AuraDef.Internal("Haste", 0, modifiers: StatModifier.Add(StatType.Haste, haste - hero.GetHaste(ctx.CurrentTime))), ctx.CurrentTime);
         var self = ctx.HeroMember;
         for (var i = 0; i < 3; i++)
         {
@@ -590,7 +593,7 @@ public class AeonaTests
 
         RunTo(ctx, 5);
 
-        Assert.Equal(4 * 0.025 * hero.Stats.MaxHealth, after - hero.DeferredFate.StaggerOf(self) - ticked, 6);
+        Assert.Equal(ticks * 0.025 * hero.Stats.MaxHealth, after - hero.DeferredFate.StaggerOf(self) - ticked, 6);
     }
 
     [Fact]
