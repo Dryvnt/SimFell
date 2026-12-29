@@ -10,6 +10,8 @@ public partial class TimeShard : AeonaAbility
 
     public event Action<SimulationContext>? EnhancedCast;
 
+    public static readonly ProcKey ChronaCritKey = ProcKey.Of("aeona_time_shard_chrona_crit");
+
     private bool _landingCrit;
 
     public TimeShard(Aeona owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
@@ -34,6 +36,8 @@ public partial class TimeShard : AeonaAbility
         if (target is not { IsSleeping: false }) return;
         var enhanced = Enhanced(ctx.CurrentTime);
         if (enhanced) EnhancedCast?.Invoke(ctx);
+        var chrona = enhanced ? Tuned.DamageAbilityBuffCastedSingleTargetProjectileResourceMultiplier : 1.0;
+        GainChronaRollingCrit(ctx, ChronaCritKey, Tuned.ResourceGain * chrona, Tuned.ResourceGainCrit * chrona, target);
         DealDamage(ctx, target, enhanced ? Tuned.DamageAbilityBuffCastedSingleTargetProjectileDamageMultiplier : 1.0,
             onLanded: (c, dealt) => OnLanded(c, target, dealt, enhanced), extraCritChance: ExtraCritChance(ctx));
     }
@@ -41,8 +45,6 @@ public partial class TimeShard : AeonaAbility
     private void OnLanded(SimulationContext ctx, EnemyTarget target, double dealt, bool enhanced)
     {
         if (dealt <= 0) return;
-        var chrona = enhanced ? Tuned.DamageAbilityBuffCastedSingleTargetProjectileResourceMultiplier : 1.0;
-        GainChrona(ctx, _landingCrit, Tuned.ResourceGain * chrona, Tuned.ResourceGainCrit * chrona, target);
         if (enhanced) Aeona.MassRelay(ctx, this, dealt, 1.0);
         else Aeona.Relay(ctx, this, dealt);
         Landed?.Invoke(ctx, target, _landingCrit);

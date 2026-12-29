@@ -2,6 +2,8 @@ using FellowshipSim.Core.Customization.Aspects;
 using FellowshipSim.Core.Customization.Legendaries;
 using FellowshipSim.Core.Customization.RelicPassives;
 using FellowshipSim.Core.Customization.Sigils;
+using FellowshipSim.Core.Heroes.Aeona;
+using FellowshipSim.Core.Heroes.Aeona.Abilities;
 using FellowshipSim.Core.Heroes.Aeona.Talents;
 using FellowshipSim.Core.Heroes.Ardeos.Abilities;
 using FellowshipSim.Core.Heroes.Ardeos.Talents;
@@ -65,6 +67,10 @@ public static class ProcEvidence
         new(DeathsArc.ProcKey, DeathsArc.Buff.LogId),
         new(GrimHarvest.ProcKey, GrimHarvest.Buff.LogId),
         new(AncestralInstinct.ProcKey, AncestralInstinct.Buff.LogId),
+
+        new(TimeShard.ChronaCritKey, 0, Resource: Aeona.Chrona, ResourceGain: TimeShard.Constants.ResourceGainCrit),
+        new(TemporalBarrage.ChronaCritKey, 0, Resource: Aeona.Chrona, ResourceGain: TemporalBarrage.Constants.ResourceGainCrit),
+        new(EchoesOfRuin.ChronaCritKey, 0, Resource: Aeona.Chrona, ResourceGain: EchoesOfRuin.Constants.DotResourceGainPerCastCrit),
 
         new(BurstingSwallows.ProcKey, LogIds.Effect(BurstingIce.PulseEffectId)),
         new(Avalanche.ProcKey, IceComet.DamageId, DelaySeconds: 0.25, MinDelaySeconds: 0.1),
