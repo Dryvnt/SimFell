@@ -63,6 +63,23 @@ public class GlyphPhilosopher
     }
 
     [Fact]
+    public void Fleeting_Hour_Gives_The_Philosopher_As_It_Is_Cast_And_As_It_Ends_15_Seconds_Later()
+    {
+        var fight = Fight("Aeona", rank: 4, spirit: 0.4);
+
+        fight.Cast("Fleeting Hour");
+        var end = fight.CompletedAt("Fleeting Hour") + 15;
+        Assert.True(fight.Has(ThePhilosopher.Buff));
+
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.Has(ThePhilosopher.Buff));
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.Has(ThePhilosopher.Buff));
+        fight.WaitUntil(end + 8 + 0.2);
+        Assert.False(fight.Has(ThePhilosopher.Buff));
+    }
+
+    [Fact]
     public void The_Philosophers_Has_Pandemic_Time_Extension_On_Refresh()
     {
         var fight = Fight("Rime", rank: 4, spirit: 0.4);
