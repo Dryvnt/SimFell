@@ -44,6 +44,17 @@ public class AeonaTests
         return new AeonaFight(ctx, hero, enemy);
     }
 
+    private sealed class LogStrikes(IOutcomeSource inner, EnemyTarget struck) : OutcomeSourceDecorator(inner)
+    {
+        public int Choices { get; private set; }
+
+        public override EnemyTarget? ChooseTarget(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx, EnemyTarget? preferred = null)
+        {
+            if (damageLogId == TemporalBarrage.AbilityId) Choices++;
+            return struck;
+        }
+    }
+
     private static double Int(Aeona hero) => hero.PrimaryAttribute(SimTime.Zero);
 
     private static void RunTo(SimulationContext ctx, double seconds)
@@ -284,6 +295,25 @@ public class AeonaTests
     }
 
     [Fact]
+    public void Temporal_Barrage_Keeps_The_Enemy_The_Log_Shows_For_Its_Whole_Channel()
+    {
+        var (ctx, hero, enemy) = Fight();
+        var struck = ctx.AddEnemy(2, 1, "Struck", maxHealth: 100_000_000);
+        var strikes = new LogStrikes(ctx.Outcomes, struck);
+        ctx.Outcomes = strikes;
+        var targets = new List<EnemyTarget?>();
+        hero.OnDamageDealt += (in DamageContext hit) => { if (hit.AbilityId == TemporalBarrage.AbilityId) targets.Add(hit.Target); };
+
+        ctx.BeginCast(hero, hero.TemporalBarrage, enemy);
+        RunTo(ctx, 3);
+
+        Assert.Equal(5, targets.Count);
+        Assert.All(targets, target => Assert.Same(struck, target));
+        Assert.Equal(1, strikes.Choices);
+        Assert.Same(struck, hero.TemporalBarrage.StruckEnemy);
+    }
+
+    [Fact]
     public void Temporal_Barrage_And_Twilight_Skybolt_Cast_On_A_Member_Heal_It()
     {
         var (ctx, hero, enemy) = Fight();
@@ -297,6 +327,8 @@ public class AeonaTests
         ctx.BeginCast(hero, skybolt, enemy, member: member);
 
         Assert.DoesNotContain(hits, h => h.Id is TemporalBarrage.AbilityId or 156);
+        Assert.Same(member, hero.TemporalBarrage.HealedAlly);
+        Assert.Null(hero.TemporalBarrage.StruckEnemy);
         var bolts = heals.Where(h => h.Ability == hero.TemporalBarrage).ToList();
         Assert.Equal(5, bolts.Count);
         Assert.All(bolts, b => Assert.Same(member, b.Member));
