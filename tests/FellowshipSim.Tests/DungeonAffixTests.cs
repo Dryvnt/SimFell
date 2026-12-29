@@ -405,6 +405,26 @@ public class DungeonAffixTests
     }
 
     [Fact]
+    public void Victory_Rush_Of_Affix_Empowered_Minions_Adds_20_Percent_Haste_In_A_Replay_Effect_44()
+    {
+        var buff = PartyBuffs.Find(1_000_044);
+        var modifier = Assert.Single(buff!.Aura.Modifiers);
+        Assert.Equal(StatType.Haste, modifier.Type);
+        Assert.Equal(0.2, modifier.Value);
+        Assert.Equal(40.0, buff.Aura.Duration.TotalSeconds);
+    }
+
+    [Fact]
+    public void Rune_Rush_Of_VelKorath_Multiplies_Haste_By_1_15_In_A_Replay_Effect_2958()
+    {
+        var buff = PartyBuffs.Find(1_002_958);
+        var modifier = Assert.Single(buff!.Aura.Modifiers);
+        Assert.Equal(StatType.Haste, modifier.Type);
+        Assert.Equal(1.15, modifier.Value);
+        Assert.Equal(10.0, buff.Aura.Duration.TotalSeconds);
+    }
+
+    [Fact]
     public void A_Replay_Of_An_Ultimatum_Run_Has_Its_Cooldown_Reduction_Once()
     {
         var character = Build("Gunde");

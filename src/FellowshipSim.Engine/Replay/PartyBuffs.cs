@@ -31,6 +31,7 @@ public static class PartyBuffs
     public const int NaturalSelectionEffectId = 2731;
     public const int CreepingFrostbiteEffectId = 188;
     public const int TemptationEffectId = 645;
+    public const int RuneRushEffectId = 2958;
 
     public const double TemptationHasteMultiplier = 1.04;
 
@@ -58,6 +59,11 @@ public static class PartyBuffs
         new(StormShield.Shield),
 
         new(EiraTheWhiteWitch.BoonShield),
+
+        new(AuraDef.Effect("Empowered Minion: Victory Rush", EmpoweredMinions.EmpoweredMinionVictoryRushEffectId, 40,
+            modifiers: StatModifier.Add(StatType.Haste, 0.2))),
+
+        new(EnemyDebuff(VelKorathTheSanctifiedVisionOfTheCovenantGameCreature.Abilities, RuneRushEffectId)),
 
         new(BeguilersPresence.WarpedSenses),
 
