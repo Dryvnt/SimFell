@@ -982,8 +982,27 @@ public class AeonaTests
         Assert.Equal(30.0, hero.UnfoldingDoom.Cooldown.TotalSeconds, 3);
         Assert.Equal(15.0, hero.UnfoldingDoom.DebuffDurationSeconds);
         Assert.Equal(0.66667 * 94, hero.UnfoldingDoom.ManaCostAt(ctx.CurrentTime), 6);
+        Assert.Equal(0.0, hero.TimeShard.ExtraCritChance(ctx));
         enemy.Auras.Apply(UnfoldingDoom.Debuff, ctx.CurrentTime);
-        Assert.Equal(1.0, hero.TimeShard.ExtraCritChance(enemy, ctx.CurrentTime));
+        Assert.Equal(1.0, hero.TimeShard.ExtraCritChance(ctx));
+    }
+
+    [Fact]
+    public void Chrono_Trigger_Makes_A_Time_Shard_Crit_On_An_Enemy_Without_Unfolding_Doom_While_Another_Has_It()
+    {
+        var (ctx, hero, enemy) = Fight(legendaries: [ChronoTrigger.ChestItemId]);
+        var other = ctx.AddEnemy(2, 1, "Other", maxHealth: 100_000_000);
+        var chances = new List<double>();
+        hero.TimeShard.Hit += (in DamageContext hit) => chances.Add(hit.CritChance);
+
+        hero.TimeShard.Execute(ctx, other);
+        hero.UnfoldingDoom.Execute(ctx, enemy);
+        hero.TimeShard.Execute(ctx, other);
+        RunTo(ctx, 3);
+
+        Assert.Equal(2, chances.Count);
+        Assert.True(chances[0] < 1.0);
+        Assert.True(chances[1] >= 1.0);
     }
 
     [Fact]

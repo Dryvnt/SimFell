@@ -18,8 +18,8 @@ public partial class ChronoTrigger : Legendary
             Rate(aeona, ctx);
             ctx.Schedule(SimTime.FromSeconds(doom.DebuffDurationSeconds + AuraContainer.ExpiryLagSeconds), c => Rate(aeona, c), Name);
         };
-        aeona.TimeShard.ExtraCritChance = (target, now) =>
-            target.Auras.HasAura(Heroes.Aeona.Abilities.UnfoldingDoom.Debuff, now) ? Tuned.AbilityDamageIncreaseCastedSingleTargetProjectileAdditionalCritChance : 0.0;
+        aeona.TimeShard.ExtraCritChance = ctx =>
+            doom.IsActive(ctx) ? Tuned.AbilityDamageIncreaseCastedSingleTargetProjectileAdditionalCritChance : 0.0;
     }
 
     private double TickScaler(Aeona aeona, SimulationContext ctx) =>

@@ -6,7 +6,7 @@ public partial class TimeShard : AeonaAbility
 
     public Func<SimTime, bool> Enhanced { get; set; } = _ => false;
 
-    public Func<EnemyTarget, SimTime, double> ExtraCritChance { get; set; } = (_, _) => 0.0;
+    public Func<SimulationContext, double> ExtraCritChance { get; set; } = _ => 0.0;
 
     public event Action<SimulationContext>? EnhancedCast;
 
@@ -35,7 +35,7 @@ public partial class TimeShard : AeonaAbility
         var enhanced = Enhanced(ctx.CurrentTime);
         if (enhanced) EnhancedCast?.Invoke(ctx);
         DealDamage(ctx, target, enhanced ? Tuned.DamageAbilityBuffCastedSingleTargetProjectileDamageMultiplier : 1.0,
-            onLanded: (c, dealt) => OnLanded(c, target, dealt, enhanced), extraCritChance: ExtraCritChance(target, ctx.CurrentTime));
+            onLanded: (c, dealt) => OnLanded(c, target, dealt, enhanced), extraCritChance: ExtraCritChance(ctx));
     }
 
     private void OnLanded(SimulationContext ctx, EnemyTarget target, double dealt, bool enhanced)
