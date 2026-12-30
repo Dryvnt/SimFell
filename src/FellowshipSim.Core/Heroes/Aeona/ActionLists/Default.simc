@@ -10,9 +10,12 @@ actions+=/fleeting_hour
 # Epoch Break right after Unfolding Doom, while Continuum Shift is up: Oblivions for its free casts, then the Time Shard. It is no
 # emergency heal: its cast time is a danger to a low party.
 actions+=/epoch_break,if=(buff.continuum_shift.up|!talent.continuum_shift)
-actions+=/twilight_skybolt,if=debuff.unfolding_doom.up|cooldown.twilight_skybolt.charges>=2
+# One Twilight Skybolt charge stays back for an emergency heal and for Martial Initiative on the Time Shard with Continuum Shift.
+# With Unfolding Doom more than 8 s away it recharges in time.
+actions+=/twilight_skybolt,if=cooldown.twilight_skybolt.charges>=2|(debuff.unfolding_doom.up&!buff.continuum_shift.up&cooldown.unfolding_doom.remains>8)|target.health.pct<20
 # With Continuum Shift up: Oblivion until the Chrona runs out, then the Time Shard, which refills it.
 actions+=/oblivion,if=buff.continuum_shift.up&(!buff.epoch_break.up|buff.epoch_break.remains>=1.5)
+actions+=/twilight_skybolt,if=buff.continuum_shift.up&buff.martial_initiative.remains<2
 actions+=/time_shard,if=buff.continuum_shift.up
 actions+=/oblivion,if=buff.epoch_break.up
 actions+=/entropys_claim
