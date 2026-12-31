@@ -70,6 +70,7 @@ public static class ReplayScriptFields
     public const string Crit = "crit";
     public const string HitType = "hit_type";
     public const string Tick = "tick";
+    public const string FromBehind = "from_behind";
     public const string AbilityType = "ability_type";
     public const string AbsorbLeft = "absorb_left";
     public const string AbsorbBefore = "absorb_before";
@@ -77,7 +78,6 @@ public static class ReplayScriptFields
     public const string ResourceSharesBefore = "resource_shares_before";
     public const string FromPlayer = "from_player";
     public const string MitigationUnlogged = "mitigation_unlogged";
-    public const string ToughnessTierShare = "toughness_tier_share";
     public const string Absorb = "absorb";
     public const string Attacker = "attacker";
     public const string HitAbilityId = "hit_ability_id";

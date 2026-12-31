@@ -14,8 +14,8 @@ public partial class ChronoTrigger : Legendary
         aeona.EntropysClaim.PeriodScaler = ctx => TickScaler(aeona, ctx);
         doom.Doomed += (ctx, _) =>
         {
-            Rate(aeona, ctx);
-            ctx.Schedule(SimTime.FromSeconds(doom.DebuffDurationSeconds + AuraContainer.ExpiryLagSeconds), c => Rate(aeona, c), Name);
+            ctx.RunInFrame(inTimers: false, () => Rate(aeona, ctx));
+            ctx.Schedule(SimTime.FromSeconds(doom.DebuffDurationSeconds + AuraContainer.ExpiryLagSeconds), c => c.RunInFrame(inTimers: true, () => Rate(aeona, c)), Name);
         };
         aeona.TimeShard.ExtraCritChance = ctx =>
             doom.IsActive(ctx) ? Tuned.AbilityDamageIncreaseCastedSingleTargetProjectileAdditionalCritChance : 0.0;

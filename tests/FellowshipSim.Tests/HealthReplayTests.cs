@@ -69,6 +69,16 @@ public class HealthReplayTests
     }
 
     [Fact]
+    public void A_Saved_Hits_Toughness_Tier_Share_Is_Read_And_Written_By_Its_JSON_Name()
+    {
+        var hit = System.Text.Json.JsonSerializer.Deserialize<LogHitTaken>("{\"time\":1,\"toughness_tier_share\":0.55}")!;
+
+        Assert.Equal(0.55, hit.HeroValue("toughness_tier_share"));
+        Assert.Null(hit.HeroValue("ally_toughness_share"));
+        Assert.Contains("\"toughness_tier_share\":0.55", System.Text.Json.JsonSerializer.Serialize(hit));
+    }
+
+    [Fact]
     public void The_Script_Has_Each_Hit_Heal_Absorb_And_Members_Health()
     {
         using var doc = JsonDocument.Parse(ReplayScriptBuilder.Build(Encoding.UTF8.GetBytes(Fight), 1));
@@ -375,8 +385,7 @@ public class HealthReplayTests
     [Fact]
     public void An_Immune_Hit_In_A_Pattern_Has_Its_Base_Amount_And_No_Damage()
     {
-        var hit = new LoggedHit(1, IncomingHitPhase.Boss, 1, 2, default, Avoided: false, Unmitigated: 30000, Counted: 30000, Amount: 0,
-            Absorbed: 30000, AbsorbLeft: 0, default, Immune: true);
+        var hit = new LoggedHit(1, 1, default, Avoided: false, Counted: 30000, Amount: 0, Absorbed: 30000, AbsorbLeft: 0, Immune: true);
         Assert.Equal(30000.0, hit.Counted);
         Assert.Equal(0.0, hit.BeforeAbsorbs);
         Assert.Equal(0.0, hit.HealthLost);

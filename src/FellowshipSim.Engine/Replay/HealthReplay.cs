@@ -18,6 +18,7 @@ internal sealed class HealthReplay
     private readonly Dictionary<int, PartyMember> _members = new();
     private readonly Dictionary<PartyMember, int> _actorIds = new(ReferenceEqualityComparer.Instance);
     private readonly Prepared _prepared;
+    private readonly List<IHeroHitPart> _heroParts;
     private readonly Dictionary<UnitRef, EnemyTarget> _unknownEnemies = new();
     private LogHitTaken? _hit;
     private double _hitExternal, _externalTaken;
@@ -36,6 +37,7 @@ internal sealed class HealthReplay
             : Prepare(script, options.AbsorbedPairSeconds);
         PreparedScripts.AddOrUpdate(script, _prepared);
         MakeParty();
+        _heroParts = HeroReplayParts.All.Where(part => script.Players.Values.Any(p => p.Hero == part.HeroName)).Select(part => part.HitPart(ctx)).ToList();
         if (oracle != null)
         {
             oracle.HealTargetIds = _actorIds;
@@ -95,6 +97,7 @@ internal sealed class HealthReplay
         _ctx.HeroMember.IncomingDamageFactors += (_, ctx) => _hit is { AbilityId: StormShield.AffixAbilityId }
             && !_hero.Auras.Active(ctx.CurrentTime).Any(a => a.LogId == StormShield.Shield.LogId)
             ? StormShield.Constants.ShieldBuffIncomingDamageMultiplier : 1.0;
+        foreach (var part in _heroParts) _ctx.HeroMember.IncomingDamageFactors += (_, _) => _hit == null ? 1.0 : part.DamageTakenFactor;
         _next = 0;
         foreach (var applied in _script.Observations.Absorbs.Where(a => a.IsApplication && a.Target == _playerId && IsLoggedAbsorb(a.Source, a.AbilityId)))
         {
@@ -158,7 +161,9 @@ internal sealed class HealthReplay
             _oracle.HitTaken = hit;
             _oracle.AbsorbCrits = AbsorbCrits(hit);
         }
-        var taken = _ctx.DealDamageTo(member, new IncomingHit(enemy, hit.AbilityId, hit.AbilityName, amount, school, flags, hit.Tick));
+        var incoming = new IncomingHit(enemy, hit.AbilityId, hit.AbilityName, amount, school, flags, hit.Tick);
+        foreach (var part in _heroParts) part.BeforeHit(hit, incoming, hit.Absorbed + HitTakenPair.HealthLoss(hit, HookParts(hit)));
+        var taken = _ctx.DealDamageTo(member, incoming);
         if (_oracle != null)
         {
             _oracle.HitTaken = null;
@@ -169,7 +174,7 @@ internal sealed class HealthReplay
         if (!_records) return;
         if (hit.Immune) taken = taken with { Unmitigated = hit.Unmitigated, Mitigated = hit.Unmitigated };
         var hookParts = HookParts(hit);
-        HitsTaken.Add(new HitTakenPair(hit, taken, school, flags, chances, IncomingHitTerms.CreatureHitOf(hit.AbilityId, _prepared.LoggedIds) == null, hookParts, armor));
+        HitsTaken.Add(new HitTakenPair(hit, taken, school, flags, chances, !IncomingHitTerms.HasRecord(hit.AbilityId, _prepared.LoggedIds), hookParts, armor));
         if (taken.Outcome is not (IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry))
         {
             foreach (var (absorbId, byHero, part) in ExternalShares(hit, _externalTaken))
@@ -214,7 +219,7 @@ internal sealed class HealthReplay
         foreach (var logged in _hitResources)
         {
             if (hit.ResourceShare(logged.LogResourceType) is not { } share) continue;
-            if (logged.Resource == Core.Heroes.Helena.Helena.Toughness && hit.ToughnessTierShare is { } modelled) share = modelled;
+            foreach (var part in _heroParts) share = part.ResourceShare(hit, logged.Resource) ?? share;
             var state = _hero.Resources.Get(logged.Resource);
             state.Current = Math.Clamp(share * state.Max, 0.0, state.Max);
         }
@@ -296,7 +301,7 @@ internal sealed class HealthReplay
             .Concat(script.Observations.Heals.Where(h => h.Target == player && (h.Source != player || FollowedGemEffects.Heals.Contains(h.AbilityId))).Select((h, i) => new OrderedEvent(h.Time, 1, i, null, h)))
             .OrderBy(e => e.Time).ThenBy(e => e.Kind).ThenBy(e => e.Index)
             .Select(e => new LoggedEvent(e.Time, e.Hit, e.Heal)).ToList();
-        return new Prepared(pairSeconds, IncomingHitTerms.For(script.Observations.HitsTaken), parts, shares, allShares, logged, PausedSpansOf(script), IncomingHitTerms.LoggedIds(script.Observations.HitsTaken));
+        return new Prepared(pairSeconds, IncomingHitTerms.For(script.Observations.HitsTaken, frozenSpans: Shatterstrike.FrozenSpans(script)), parts, shares, allShares, logged, PausedSpansOf(script), IncomingHitTerms.LoggedIds(script.Observations.HitsTaken));
     }
 
     internal static Dictionary<LogHitTaken, List<LogAbsorbed>> PairAbsorbed(ReplayScript script, double pairSeconds)
