@@ -3,6 +3,7 @@ using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
+using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
@@ -21,6 +22,36 @@ public class PartyCompositionTests
         Assert.Equal(1.0, trinity.HealingTaken);
         Assert.Equal(0.0, trinity.EnemyDamageTakenAmp);
         Assert.Empty(trinity.HeroAuras(difficulty: 10));
+    }
+
+    [Theory]
+    [InlineData("Rime", "Mara", 1.0, 0.0)]
+    [InlineData("Aeona", "Mara", 1.15, 0.0)]
+    [InlineData("Aeona", "Sylvie", 1.35, 0.4)]
+    [InlineData("Aeona", null, 1.0, 0.0)]
+    public void A_Replay_Has_The_HolyTrinityNerf_Hero_Damage_Of_Its_Logged_Party(string third, string? fourth, double damage, double amp)
+    {
+        var hero = Replayed(["Aeona", "Helena", third, fourth]);
+        var alone = Replayed(["Aeona"]);
+        Assert.Equal(damage, hero.DamageScale(SimTime.Zero) / alone.DamageScale(SimTime.Zero), 9);
+        Assert.Equal(amp, hero.EnemyDamageTakenAmp);
+    }
+
+    private static Hero Replayed(string?[] party)
+    {
+        var players = new Dictionary<string, ReplayPartyMember>();
+        for (var i = 0; i < party.Length; i++) players[$"{i + 1}"] = new ReplayPartyMember { Hero = party[i] };
+        var script = new ReplayScript
+        {
+            Schema = ReplayScript.SchemaVersion,
+            DurationSeconds = 1,
+            Player = new ReplayPlayer { Id = 1, Name = "Tester", Hero = "Aeona" },
+            Character = new CharacterBuild { Hero = "Aeona", PrimaryStat = 200, Stamina = 500 },
+            Players = players,
+        };
+        var hero = ReplayDriver.CreateHero(script);
+        new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
+        return hero;
     }
 
     [Fact]

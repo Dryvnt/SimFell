@@ -483,6 +483,7 @@ public class SimulationContext
 
     private void BeginChannel(Hero hero, Ability ability, EnemyTarget? target, PartyMember? member)
     {
+        ability.OnChannelBegin(this);
         var period = ability.ChannelTickPeriodFor(this) / (1.0 + hero.GetHaste(CurrentTime));
         ActiveChannel? channel = null;
         var ticks = PeriodicEffect.Begin(

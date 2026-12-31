@@ -20,6 +20,7 @@ public static class ReplayScriptBuilder
     private const double HealthSampleStep = 0.01;
 
     private const double LoneCastBeforeBeginCastMs = 500;
+    private const double MaxLaunchToHitMs = 3000;
 
     private const int LoneCastLookahead = 5;
 
@@ -348,6 +349,7 @@ public static class ReplayScriptBuilder
                     _gameMode = rawEvent.GameMode;
                     break;
             }
+            SeeLaunchTarget(in rawEvent);
             SeeEnemies(in rawEvent);
             _soulGains.Read(in rawEvent, _playerId, IsEnemy(rawEvent.TargetId));
             SampleEnemyHealth(in rawEvent);
@@ -361,6 +363,17 @@ public static class ReplayScriptBuilder
                 _playerActions.Add(rawEvent);
             }
             AddAuraDamageResources(in rawEvent);
+        }
+
+        private readonly Dictionary<long, double> _launches = new();
+
+        private void SeeLaunchTarget(in RawEvent rawEvent)
+        {
+            if (rawEvent.SourceId != _playerId) return;
+            var abilityId = (long)rawEvent.AbilityGameId;
+            if (rawEvent.Type is RawEventType.Cast or RawEventType.BeginChannel) _launches[abilityId] = rawEvent.Timestamp;
+            if (rawEvent.Type != RawEventType.Damage || !_launches.TryGetValue(abilityId, out var launched) || rawEvent.Timestamp - launched > MaxLaunchToHitMs) return;
+            See(rawEvent.TargetId, rawEvent.TargetInstance, launched, in rawEvent.TargetResources);
         }
 
         private void SeeEnemies(in RawEvent rawEvent)
@@ -383,7 +396,8 @@ public static class ReplayScriptBuilder
                 _lifetimes[key] = lifetime = new EnemyLifetime(timestamp);
                 _enemyOrder.Add(key);
             }
-            lifetime.LastSeen = timestamp;
+            lifetime.FirstSeen = Math.Min(lifetime.FirstSeen, timestamp);
+            lifetime.LastSeen = Math.Max(lifetime.LastSeen, timestamp);
             if (resources.HasMaxHitPoints && resources.MaxHitPoints > 0) lifetime.MaxHp = Math.Max(lifetime.MaxHp, resources.MaxHitPoints);
         }
 
@@ -476,16 +490,28 @@ public static class ReplayScriptBuilder
             var byPlayer = rawEvent.SourceId == _playerId;
             if (!_dead)
             {
-                if (rawEvent.Type != RawEventType.Death || !onPlayer) return;
+                var unloggedDeath = rawEvent.Type == RawEventType.Resurrect && onPlayer ? _downSince : null;
+                if (onPlayer) FollowDown(in rawEvent.TargetResources, rawEvent.Timestamp);
+                else if (byPlayer) FollowDown(in rawEvent.SourceResources, rawEvent.Timestamp);
+                if (unloggedDeath == null && (rawEvent.Type != RawEventType.Death || !onPlayer)) return;
                 _dead = true;
-                AddMoment(Rel(rawEvent.Timestamp), CommandKind.PlayerDeath, KindOrder.PlayerDeath);
-                return;
+                _downSince = null;
+                AddMoment(Rel(unloggedDeath ?? rawEvent.Timestamp), CommandKind.PlayerDeath, KindOrder.PlayerDeath);
+                if (unloggedDeath == null) return;
             }
             if ((rawEvent.Type == RawEventType.Resurrect && onPlayer) || (byPlayer && Alive(in rawEvent.SourceResources)) || (onPlayer && Alive(in rawEvent.TargetResources)))
             {
                 _dead = false;
                 AddMoment(Rel(rawEvent.Timestamp), CommandKind.PlayerRevive, KindOrder.PlayerRevive);
             }
+        }
+
+        private double? _downSince;
+
+        private void FollowDown(in RawUnitResources resources, double timestamp)
+        {
+            if (!resources.HasHitPoints || !resources.HasMaxHitPoints || resources.MaxHitPoints <= 0) return;
+            _downSince = Alive(in resources) ? null : _downSince ?? timestamp;
         }
 
         private void AddMoment(double time, CommandKind kind, KindOrder order)

@@ -45,7 +45,7 @@ public abstract class AeonaAbility : Ability
     protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         var now = ctx.CurrentTime;
-        if (!Aeona.CastsAreFree(now))
+        if (!Aeona.InEpochBreak(now))
         {
             var mana = Aeona.ManaHeld;
             var manaCost = ManaCostAt(now);
@@ -67,7 +67,7 @@ public abstract class AeonaAbility : Ability
     protected void PayCosts(SimulationContext ctx)
     {
         var now = ctx.CurrentTime;
-        var free = Aeona.CastsAreFree(now);
+        var free = Aeona.InEpochBreak(now);
         if (IsChronaSpender)
         {
             if (!free && !Aeona.ChronaSpenderIsFree(ctx, spend: true)) Aeona.SpendResource(Aeona.Chrona, ChronaCost, ctx);

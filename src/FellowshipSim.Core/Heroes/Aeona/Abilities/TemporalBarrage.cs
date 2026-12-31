@@ -35,24 +35,35 @@ public partial class TemporalBarrage : AeonaAbility
     {
         TriggerCooldown(ctx);
         PayCosts(ctx);
+        HealedAlly = Owner.CastMember;
+        StruckEnemy = HealedAlly == null ? EnemyStruck(ctx, target) : null;
         OnChannelTick(ctx, target, 1.0);
     }
+
+    public override void OnChannelBegin(SimulationContext ctx)
+    {
+        var milliseconds = Tuned.AbilityChannelTime * SimTime.MillisecondsPerSecond / (1.0 + Owner.GetHaste(ctx.CurrentTime));
+        ChannelDuration = SimTime.FromMilliseconds((long)Math.Ceiling(milliseconds));
+    }
+
+    private EnemyTarget EnemyStruck(SimulationContext ctx, EnemyTarget target) =>
+        ctx.Outcomes.ChooseTarget(DamageLogId, ctx.ActiveEnemies, ctx, preferred: target) is { IsSleeping: false } struck ? struck : target;
 
     public override void OnChannelTick(SimulationContext ctx, EnemyTarget target, double fraction)
     {
         var now = ctx.CurrentTime;
         Bolted?.Invoke(ctx);
-        if (Owner.CastMember == null && target is { IsSleeping: false })
+        if (StruckEnemy is { IsSleeping: false } primary)
         {
-            _boltTarget = target;
-            DealReported(ctx, target, fraction * PrimaryMultiplier(now));
+            _boltTarget = primary;
+            DealReported(ctx, primary, fraction * PrimaryMultiplier(now));
             var cleave = CleaveTargets(now);
             if (cleave > 0)
             {
                 var struck = 0;
-                foreach (var enemy in ctx.Outcomes.SelectTargets(DamageLogId, ctx.ActiveEnemiesExcept(target), ctx))
+                foreach (var enemy in ctx.Outcomes.SelectTargets(DamageLogId, ctx.ActiveEnemiesExcept(primary), ctx))
                 {
-                    if (enemy == target) continue;
+                    if (enemy == primary) continue;
                     if (struck++ >= cleave) break;
                     DealReported(ctx, enemy, fraction * CleaveMultiplier);
                 }

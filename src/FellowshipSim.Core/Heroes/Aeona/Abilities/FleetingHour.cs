@@ -9,6 +9,8 @@ public partial class FleetingHour : AeonaAbility
 
     public event Action<SimulationContext>? Cast;
 
+    public event Action<SimulationContext>? Ended;
+
     private int _cast;
 
     public FleetingHour(Aeona owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
@@ -57,6 +59,7 @@ public partial class FleetingHour : AeonaAbility
                 return;
             }
             TriggerCooldown(c);
+            Ended?.Invoke(c);
         }, AbilityName);
     }
 

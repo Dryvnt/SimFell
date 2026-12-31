@@ -63,6 +63,38 @@ public class ReplayScriptBuilderTests
         Assert.Equal([new ScriptedCast(0.05, 7), new ScriptedCast(0.05, 8), new ScriptedCast(0.06, 7)], casts);
     }
 
+    [Fact]
+    public void A_Revive_With_No_Logged_Death_Has_The_Death_At_The_First_Reading_Without_Health()
+    {
+        var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(Encoding.UTF8.GetBytes(Fight("[" + string.Join(", ", Combatant,
+            PlayerHit(110, 5000), PlayerHit(120, 4294955092), PlayerHit(125, 4294955092),
+            """{ "timestamp": 160, "type": "resurrect", "sourceID": 3, "targetID": 1, "abilityGameID": 9 }""") + "]")), 1));
+
+        Assert.Equal(0.02, Assert.Single(script.Commands, c => c.Kind == CommandKind.PlayerDeath).Time, 9);
+        Assert.Equal(0.06, Assert.Single(script.Commands, c => c.Kind == CommandKind.PlayerRevive).Time, 9);
+    }
+
+    private static string PlayerHit(double timestamp, long health) => $$"""
+        { "timestamp": {{timestamp}}, "type": "damage", "sourceID": 2, "targetID": 1, "abilityGameID": 8, "amount": 1,
+          "targetResources": { "hitPoints": {{health}}, "maxHitPoints": 10000 } }
+        """;
+
+    [Theory]
+    [InlineData(1500, 0.01)]
+    [InlineData(5000, 4.9)]
+    public void An_Enemy_Is_There_From_The_Cast_Of_The_Hit_That_First_Shows_It(double hitAt, double arises)
+    {
+        var raw = Encoding.UTF8.GetBytes($$"""
+            { "report_code": "rf7qpV3tATCx86hN", "report_start_time": 1000,
+              "fight": { "id": 6, "name": "Wraithtide Vault", "startTime": 100, "endTime": 9000, "friendlyPlayers": [1] },
+              "master_data": { "actors": [ { "id": 1, "name": "Frost", "type": "Player", "subType": "Rime" }, { "id": 2, "name": "Enemy", "type": "NPC", "subType": "NPC" } ], "abilities": [] },
+              "events": [ {{Combatant}}, { "timestamp": 110, "type": "cast", "sourceID": 1, "targetID": -1, "abilityGameID": 7 },
+                { "timestamp": {{hitAt}}, "type": "damage", "sourceID": 1, "targetID": 2, "abilityGameID": 7, "amount": 1 } ] }
+            """);
+        var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, 1));
+        Assert.Equal(arises, Assert.Single(script.Commands, c => c.Kind == CommandKind.EnemyArise).Time, 9);
+    }
+
     [Theory]
     [InlineData(1, 5, 1)]
     [InlineData(47, 0, 47)]

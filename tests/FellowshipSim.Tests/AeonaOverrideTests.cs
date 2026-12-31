@@ -27,7 +27,7 @@ public class AeonaOverrideTests
         actions+=/temporal_barrage,target_if=min:member.health.pct,if=time>12
         actions+=/temporal_barrage
         actions+=/oblivion,if=time<10
-        actions+=/amend_fate,if=time<18
+        actions+=/amend_fate,if=time<12
         actions+=/restore_continuity,if=time<24
         actions+=/oblivion,if=time>24
         actions+=/time_shard

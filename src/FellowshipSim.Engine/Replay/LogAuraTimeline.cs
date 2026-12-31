@@ -55,11 +55,22 @@ public sealed class LogAuraTimeline
 
     public string NameOf(int logId) => _names.TryGetValue(logId, out var name) ? $"{name} ({logId})" : logId.ToString();
 
-    public Dictionary<int, int> TrackedStateAt(double time) =>
-        StacksAt(time).Where(kv => kv.Value > 0 && IsTracked(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
+    public Dictionary<int, int> TrackedStateAt(double time) => Tracked(StacksAt(time));
 
-    public IEnumerable<double> ChangeTimesBetween(double from, double to) =>
-        _events.Where(e => e.Time >= from && e.Time <= to).Select(e => e.Time).Distinct();
+    private Dictionary<int, int> Tracked(Dictionary<int, int> stacks) =>
+        stacks.Where(kv => kv.Value > 0 && IsTracked(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
+
+    public List<Dictionary<int, int>> TrackedStatesBetween(double from, double to)
+    {
+        var stacks = StacksAt(from);
+        var states = new List<Dictionary<int, int>> { Tracked(stacks) };
+        foreach (var auraEvent in _events.Where(e => e.Time > from && e.Time <= to))
+        {
+            Follow(stacks, auraEvent);
+            states.Add(Tracked(stacks));
+        }
+        return states;
+    }
 
     public bool GainedAfterAbsence(int logId, double time, double seconds)
     {
@@ -85,20 +96,25 @@ public sealed class LogAuraTimeline
         foreach (var auraEvent in _events)
         {
             if (auraEvent.Time > time) break;
-            switch (auraEvent.Type)
-            {
-                case LogAuraType.ApplyBuff or LogAuraType.ApplyDebuff or LogAuraType.ApplyBuffStack or LogAuraType.ApplyDebuffStack or LogAuraType.RemoveBuffStack or LogAuraType.RemoveDebuffStack:
-                    stacks[auraEvent.AbilityId] = auraEvent.Stack == InhibitedAuras.StackNotLogged ? _engineStacks(auraEvent.AbilityId) : auraEvent.Stack ?? 1;
-                    break;
-                case LogAuraType.RefreshBuff or LogAuraType.RefreshDebuff:
-                    if (stacks.GetValueOrDefault(auraEvent.AbilityId) == 0) stacks[auraEvent.AbilityId] = auraEvent.Stack ?? 1;
-                    break;
-                case LogAuraType.RemoveBuff or LogAuraType.RemoveDebuff:
-                    stacks[auraEvent.AbilityId] = 0;
-                    break;
-            }
+            Follow(stacks, auraEvent);
         }
         return stacks;
+    }
+
+    private void Follow(Dictionary<int, int> stacks, LogAura auraEvent)
+    {
+        switch (auraEvent.Type)
+        {
+            case LogAuraType.ApplyBuff or LogAuraType.ApplyDebuff or LogAuraType.ApplyBuffStack or LogAuraType.ApplyDebuffStack or LogAuraType.RemoveBuffStack or LogAuraType.RemoveDebuffStack:
+                stacks[auraEvent.AbilityId] = auraEvent.Stack == InhibitedAuras.StackNotLogged ? _engineStacks(auraEvent.AbilityId) : auraEvent.Stack ?? 1;
+                break;
+            case LogAuraType.RefreshBuff or LogAuraType.RefreshDebuff:
+                if (stacks.GetValueOrDefault(auraEvent.AbilityId) == 0) stacks[auraEvent.AbilityId] = auraEvent.Stack ?? 1;
+                break;
+            case LogAuraType.RemoveBuff or LogAuraType.RemoveDebuff:
+                stacks[auraEvent.AbilityId] = 0;
+                break;
+        }
     }
 
     private readonly record struct TickSource(int AbilityId, int Source);

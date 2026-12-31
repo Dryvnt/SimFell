@@ -154,7 +154,7 @@ public partial class StealthBackstab
 | Need | Use |
 |---|---|
 | Cooldown, charges | `SetCooldown(seconds, charges, scalesWithHaste)` in the constructor, `TriggerCooldown(ctx)` when cast |
-| Channel | `SetChannel(durationSeconds, tickPeriodSeconds)`, `OnChannelTick`, `OnChannelEnd` |
+| Channel | `SetChannel(durationSeconds, tickPeriodSeconds)`, `OnChannelBegin` (after the cast's own effects, before the duration and the tick period are read), `OnChannelTick`, `OnChannelEnd` |
 | Usable during the global cooldown | `IgnoresGcd = true` |
 | Cast requirements | override `CanCast(ctx, explain, out CastRefusal refusal)`: `CastRefusalKind.Cooldown` for a wait, else `Requirement` |
 | One hit | `DealDamage(ctx, target, ...)` |

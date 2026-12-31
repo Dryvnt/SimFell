@@ -185,7 +185,7 @@ public class HealingDeficitTests
     {
         var profile = RankingFixture.Profile("Aeona");
         var result = SimResult.From(new MonteCarloSimulator(profile.Build, AplParser.ParseScript(profile.ActionList))
-            .Run(SimTime.FromSeconds(120), iterations: 100, degreeOfParallelism: 4, fight: new SimSettings(100, 120, Seed: 1).FightFor(profile), seeds: FightSeeds.Of(1)));
+            .Run(SimTime.FromSeconds(120), iterations: 1000, degreeOfParallelism: 4, fight: new SimSettings(1000, 120, Seed: 1).FightFor(profile), seeds: FightSeeds.Of(1)));
         var causes = result.PartyDeaths!.Members.SelectMany(m => m.ByAbility!).Concat(result.Deaths!.ByAbility).ToList();
 
         Assert.Contains(causes, c => c is { Name: "Aura of Deferred Fate", Id: 1_002_696 });

@@ -6,6 +6,7 @@ using FellowshipSim.Core.Heroes.Aeona;
 using FellowshipSim.Core.Heroes.Aeona.Abilities;
 using FellowshipSim.Core.Heroes.Aeona.Talents;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Engine.Replay;
 using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
@@ -41,6 +42,17 @@ public class AeonaTests
         hero.ResetForIteration();
         hero.BeginFight(ctx);
         return new AeonaFight(ctx, hero, enemy);
+    }
+
+    private sealed class LogStrikes(IOutcomeSource inner, EnemyTarget struck) : OutcomeSourceDecorator(inner)
+    {
+        public int Choices { get; private set; }
+
+        public override EnemyTarget? ChooseTarget(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx, EnemyTarget? preferred = null)
+        {
+            if (damageLogId == TemporalBarrage.AbilityId) Choices++;
+            return struck;
+        }
     }
 
     private static double Int(Aeona hero) => hero.PrimaryAttribute(SimTime.Zero);
@@ -261,6 +273,46 @@ public class AeonaTests
         Assert.All(bolts, b => Assert.Equal(1.91 * Int(hero) * 1.1 * (b.Crit ? 2 : 1), b.Amount, 6));
     }
 
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(0.3)]
+    [InlineData(0.8)]
+    public void Haste_Shortens_Temporal_Barrage_And_Keeps_Its_Five_Bolts(double haste)
+    {
+        var (ctx, hero, enemy) = Fight();
+        hero.Auras.Apply(AuraDef.Internal("test haste", 0, 1, StatModifier.Add(StatType.Haste, haste)), ctx.CurrentTime);
+        var channel = 2.0 / (1.0 + hero.GetHaste(ctx.CurrentTime));
+        var hits = Hits(hero);
+
+        ctx.BeginCast(hero, hero.TemporalBarrage, enemy);
+        RunTo(ctx, channel - 0.01);
+        Assert.NotNull(hero.CurrentChannel);
+        RunTo(ctx, channel + 0.01);
+        Assert.Null(hero.CurrentChannel);
+        RunTo(ctx, 3);
+
+        Assert.Equal(5, hits.Count(h => h.Id == TemporalBarrage.AbilityId));
+    }
+
+    [Fact]
+    public void Temporal_Barrage_Keeps_The_Enemy_The_Log_Shows_For_Its_Whole_Channel()
+    {
+        var (ctx, hero, enemy) = Fight();
+        var struck = ctx.AddEnemy(2, 1, "Struck", maxHealth: 100_000_000);
+        var strikes = new LogStrikes(ctx.Outcomes, struck);
+        ctx.Outcomes = strikes;
+        var targets = new List<EnemyTarget?>();
+        hero.OnDamageDealt += (in DamageContext hit) => { if (hit.AbilityId == TemporalBarrage.AbilityId) targets.Add(hit.Target); };
+
+        ctx.BeginCast(hero, hero.TemporalBarrage, enemy);
+        RunTo(ctx, 3);
+
+        Assert.Equal(5, targets.Count);
+        Assert.All(targets, target => Assert.Same(struck, target));
+        Assert.Equal(1, strikes.Choices);
+        Assert.Same(struck, hero.TemporalBarrage.StruckEnemy);
+    }
+
     [Fact]
     public void Temporal_Barrage_And_Twilight_Skybolt_Cast_On_A_Member_Heal_It()
     {
@@ -275,6 +327,8 @@ public class AeonaTests
         ctx.BeginCast(hero, skybolt, enemy, member: member);
 
         Assert.DoesNotContain(hits, h => h.Id is TemporalBarrage.AbilityId or 156);
+        Assert.Same(member, hero.TemporalBarrage.HealedAlly);
+        Assert.Null(hero.TemporalBarrage.StruckEnemy);
         var bolts = heals.Where(h => h.Ability == hero.TemporalBarrage).ToList();
         Assert.Equal(5, bolts.Count);
         Assert.All(bolts, b => Assert.Same(member, b.Member));
@@ -361,6 +415,60 @@ public class AeonaTests
         var released = heals.Where(h => h.Ability == hero.EpochBreak).ToList();
         Assert.Equal(4, released.Count);
         Assert.All(released, h => Assert.Equal(gathered, h.Raw, 6));
+    }
+
+    [Fact]
+    public void The_Replay_Compares_Effect_2613_And_Not_2612_And_2822_That_Logs_Never_Show()
+    {
+        var (_, hero, _) = Fight([HasteningDoom.TalentId]);
+        var compared = ModeledAuras.LogIds(hero);
+        Assert.Contains(1_002_613, compared);
+        Assert.DoesNotContain(1_002_612, compared);
+        Assert.DoesNotContain(1_002_822, compared);
+    }
+
+    [Fact]
+    public void Aeonas_Death_Ends_Epoch_Break()
+    {
+        var (ctx, hero, enemy) = Fight();
+        hero.GainResource(Hero.SpiritPoints, 100, ctx);
+        hero.EpochBreak.Execute(ctx, enemy);
+        Assert.True(hero.InEpochBreak(ctx.CurrentTime));
+
+        ctx.Kill(ctx.HeroMember);
+
+        Assert.False(hero.InEpochBreak(ctx.CurrentTime));
+    }
+
+    [Fact]
+    public void Aeonas_Death_Ends_Hastening_Doom()
+    {
+        var (ctx, hero, enemy) = Fight([HasteningDoom.TalentId]);
+        var before = hero.GetHaste(ctx.CurrentTime);
+        hero.UnfoldingDoom.Execute(ctx, enemy);
+        Assert.Equal(before + 0.2, hero.GetHaste(ctx.CurrentTime), 9);
+
+        ctx.Kill(ctx.HeroMember);
+
+        Assert.Equal(before, hero.GetHaste(ctx.CurrentTime), 9);
+    }
+
+    [Fact]
+    public void Epoch_Break_Stops_Chrona_Gains_Until_It_Ends()
+    {
+        var (ctx, hero, enemy) = Fight();
+        hero.GainChrona(ctx, 20);
+        hero.GainResource(Hero.SpiritPoints, 100, ctx);
+        hero.EpochBreak.Execute(ctx, enemy);
+
+        hero.TimeShard.Execute(ctx, enemy);
+        Assert.Equal(20, hero.ChronaHeld);
+
+        RunTo(ctx, 6.1);
+        var hits = Hits(hero);
+        hero.TimeShard.Execute(ctx, enemy);
+        var hit = Assert.Single(hits, h => h.Id == TimeShard.AbilityId);
+        Assert.Equal(hit.Crit ? 29 : 26, hero.ChronaHeld);
     }
 
     [Fact]
@@ -736,6 +844,30 @@ public class AeonaTests
 
         Assert.Equal(before + 0.2, hero.GetHaste(ctx.CurrentTime), 9);
         RunTo(ctx, 20.1);
+        Assert.Equal(before, hero.GetHaste(ctx.CurrentTime), 9);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Hastening_Doom_Ends_With_The_Last_Enemy_Under_Unfolding_Doom_Dead_Or_Gone(bool dies)
+    {
+        var (ctx, hero, enemy) = Fight([HasteningDoom.TalentId]);
+        var other = ctx.AddEnemy(2, 1, "Other", maxHealth: 100_000_000);
+        var before = hero.GetHaste(ctx.CurrentTime);
+
+        hero.UnfoldingDoom.Execute(ctx, enemy);
+        RunTo(ctx, 5);
+        hero.UnfoldingDoom.Execute(ctx, other);
+        RunTo(ctx, 10);
+        ctx.RemoveEnemy(other, defeated: dies, died: dies);
+        Assert.Equal(before + 0.2, hero.GetHaste(ctx.CurrentTime), 9);
+        RunTo(ctx, 20.1);
+        Assert.Equal(before, hero.GetHaste(ctx.CurrentTime), 9);
+
+        hero.UnfoldingDoom.Execute(ctx, enemy);
+        RunTo(ctx, 21);
+        ctx.RemoveEnemy(enemy, defeated: dies, died: dies);
         Assert.Equal(before, hero.GetHaste(ctx.CurrentTime), 9);
     }
 

@@ -2,6 +2,7 @@ using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Customization.Aspects;
 using FellowshipSim.Core.Customization.Sigils;
 using FellowshipSim.Core.Customization.WeaponAbilities;
+using FellowshipSim.Core.Heroes.Aeona.Abilities;
 using FellowshipSim.Core.Heroes.Mara.Talents;
 using FellowshipSim.Core.Heroes.Rime.Talents;
 using FellowshipSim.Core.Import;
@@ -17,6 +18,7 @@ public class SigilHuntersFocus
     [InlineData("Rime", "Frost Bolt", 2, 8)]
     [InlineData("Rime", "Frost Bolt", 3, 12)]
     [InlineData("Rime", "Frost Bolt", 4, 16)]
+    [InlineData("Aeona", "Entropy's Claim", 1, 4)]
     public void Hunters_Focus_Targeted_Abilities_Give_Haste_Rating(string hero, string ability, int rank, double rating)
     {
         var fight = StepFights.Of(hero, augmentations: [new(HuntersFocus.SigilId, rank)]);
@@ -24,6 +26,16 @@ public class SigilHuntersFocus
         fight.Cast(ability);
 
         Assert.Equal(rating * 0.0016, fight.Haste(), 1e-9);
+    }
+
+    [Fact]
+    public void Temporal_Barrages_Channel_Has_The_Hunters_Focus_Stack_Of_Its_Own_Cast()
+    {
+        var fight = StepFights.Of("Aeona", augmentations: [new(HuntersFocus.SigilId, 1)]);
+
+        fight.Cast("Temporal Barrage");
+
+        Assert.Equal(2.0 / (1.0 + 4 * 0.0016), fight.Ability<TemporalBarrage>().ChannelDuration.TotalSeconds, 1e-3);
     }
 
     [Fact]
