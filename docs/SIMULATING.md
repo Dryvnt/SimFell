@@ -43,6 +43,8 @@ option of the **Sim** page is a line of this text, and a sim's job is the text a
 
 A dungeon fight has a [dungeon's lines](#dungeon-text) in place of `duration` and `targets`.
 
+Mara's Backstab and Stealth Backstab deal 1.4 times the damage from the back (`position=back`, her default).
+
 ## Overrides
 
 An `override.<kind>.<record>.<value>=<number>` line replaces one game value for the sim:
