@@ -187,6 +187,7 @@ public class SimulationContext
             actor.Auras.Tunings = Player.Auras.Tunings;
             _party.Add(new PartyMember(spec, actor, record, healer));
         }
+        Player.OnPartyMade(this);
         foreach (var member in _party) member.Health.Fill();
     }
 
@@ -773,6 +774,13 @@ public class SimulationContext
         member.AddAbsorb(absorb);
         caster.RaiseAbsorbApplied(absorb, member, this);
         return absorb;
+    }
+
+    public void RenewAbsorb(Absorb absorb, PartyMember member, double addedAmount, double durationSeconds)
+    {
+        absorb.Amount += addedAmount;
+        absorb.EndTime = CurrentTime + SimTime.FromSeconds(durationSeconds);
+        if (absorb.Caster is Hero caster) caster.RaiseAbsorbApplied(absorb, member, this);
     }
 
     public IncomingHitChances IncomingChances(PartyMember member, EnemyTarget enemy, EffectCalculationFlags flags)
