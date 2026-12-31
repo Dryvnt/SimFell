@@ -494,9 +494,10 @@ public abstract class Hero : Actor
         }, "Spirit Refund");
     }
 
-    protected bool TriggerSpiritRefund(ResourceDef? resource, double amount, SimulationContext ctx, double? chance = null)
+    protected bool TriggerSpiritRefund(ResourceDef? resource, double amount, SimulationContext ctx, double? chance = null,
+        ControlledRandomBool? stream = null)
     {
-        if (!RollSpiritRefund(ctx, chance ?? SpiritRefundChance(ctx.CurrentTime))) return false;
+        if (!RollSpiritRefund(ctx, chance ?? SpiritRefundChance(ctx.CurrentTime), stream ?? _spiritRefundStream)) return false;
         Auras.Apply(RisingSpirit, ctx.CurrentTime);
         OnSpiritRefund?.Invoke(resource, amount, ctx);
         GainResource(SpiritPoints, SpiritPointsPerSpiritRefund, ctx);
@@ -529,13 +530,15 @@ public abstract class Hero : Actor
         return spirit / (1.0 + spirit);
     }
 
-    private bool RollSpiritRefund(SimulationContext ctx, double chance)
+    private readonly ControlledRandomBool _spiritRefundStream = new();
+
+    private bool RollSpiritRefund(SimulationContext ctx, double chance, ControlledRandomBool stream)
     {
         foreach (var guaranteed in GuaranteedSpiritRefunds)
         {
             if (guaranteed(ctx.CurrentTime)) return true;
         }
-        return ctx.Outcomes.RollProc(SpiritRefundProc, chance, ctx);
+        return chance > ControlledRandomBool.NoRollChance ? stream.Roll(ctx, SpiritRefundProc, chance) : ctx.Outcomes.RollProc(SpiritRefundProc, chance, ctx);
     }
 
     public AuraDef Register(AuraDef def)
@@ -759,6 +762,7 @@ public abstract class Hero : Actor
     protected void ResetCombatState()
     {
         Resources.Reset();
+        _spiritRefundStream.Reset();
         foreach (var gem in Gems) gem.ResetLive();
         Auras.ClearAll();
         Auras.ClearTimers();
