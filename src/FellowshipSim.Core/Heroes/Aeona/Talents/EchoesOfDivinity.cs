@@ -28,7 +28,7 @@ public partial class EchoesOfDivinity : Talent
             cleanses[member] = PeriodicEffect.BeginHasted(ctx, hero, TalentName, Tuned.StaggerRemovalOverTimeDuration, Tuned.StaggerRemovalOverTimeTickInterval,
                 tickOnStart: false, partialFinalTick: false,
                 onTick: (c, _) => aeona.DeferredFate.Cleanse(member,
-                    Tuned.StaggerRemovalOverTimePercentageOfMaxHealth * aeona.MaxHealth(c.CurrentTime)));
+                    Tuned.StaggerRemovalOverTimePercentageOfMaxHealth * aeona.MaxHealth(c.CurrentTime)), tickHaste: TickHaste.Rate);
         };
     }
 }
