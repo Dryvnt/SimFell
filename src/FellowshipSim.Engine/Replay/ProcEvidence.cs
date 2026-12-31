@@ -2,6 +2,8 @@ using FellowshipSim.Core.Customization.Aspects;
 using FellowshipSim.Core.Customization.Legendaries;
 using FellowshipSim.Core.Customization.RelicPassives;
 using FellowshipSim.Core.Customization.Sigils;
+using FellowshipSim.Core.Heroes.Aeona;
+using FellowshipSim.Core.Heroes.Aeona.Abilities;
 using FellowshipSim.Core.Heroes.Aeona.Talents;
 using FellowshipSim.Core.Heroes.Ardeos.Abilities;
 using FellowshipSim.Core.Heroes.Ardeos.Talents;
@@ -75,6 +77,10 @@ public static class ProcEvidence
             HitTypes: [ReplayScriptBuilder.HitTypeMiss]),
         new(Core.Heroes.Gunde.Abilities.Attack.DodgedProcKey, Core.Heroes.Gunde.Abilities.Attack.AbilityId, DelaySeconds: 0.05,
             HitTypes: [ReplayScriptBuilder.HitTypeDodge]),
+
+        new(TimeShard.ChronaCritKey, 0, Resource: Aeona.Chrona, ResourceGain: TimeShard.Constants.ResourceGainCrit),
+        new(TemporalBarrage.ChronaCritKey, 0, Resource: Aeona.Chrona, ResourceGain: TemporalBarrage.Constants.ResourceGainCrit),
+        new(EchoesOfRuin.ChronaCritKey, 0, Resource: Aeona.Chrona, ResourceGain: EchoesOfRuin.Constants.DotResourceGainPerCastCrit),
 
         new(BurstingSwallows.ProcKey, LogIds.Effect(BurstingIce.PulseEffectId)),
         new(Avalanche.ProcKey, IceComet.DamageId, DelaySeconds: 0.25, MinDelaySeconds: 0.1),

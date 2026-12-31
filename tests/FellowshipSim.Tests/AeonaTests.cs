@@ -117,7 +117,6 @@ public class AeonaTests
         var heal = Assert.Single(heals);
         Assert.Same(tank, heal.Member);
         Assert.Equal(hit.Amount, heal.Raw, 6);
-        Assert.Equal(hit.Crit ? 9 : 6, hero.ChronaHeld);
     }
 
     [Fact]
@@ -465,10 +464,8 @@ public class AeonaTests
         Assert.Equal(20, hero.ChronaHeld);
 
         RunTo(ctx, 6.1);
-        var hits = Hits(hero);
         hero.TimeShard.Execute(ctx, enemy);
-        var hit = Assert.Single(hits, h => h.Id == TimeShard.AbilityId);
-        Assert.Equal(hit.Crit ? 29 : 26, hero.ChronaHeld);
+        Assert.InRange(hero.ChronaHeld, 26, 29);
     }
 
     [Fact]
@@ -594,10 +591,13 @@ public class AeonaTests
         Assert.Equal(2.28 * Int(hero) * 1.1 * 1.15 * (shard.Crit ? 2 : 1), shard.Amount, 6);
     }
 
-    [Fact]
-    public void Echoes_Of_Divinity_Cleanses_2_5_Percent_Of_Max_Health_Each_Second_For_4_Seconds()
+    [Theory]
+    [InlineData(0.0, 4)]
+    [InlineData(0.6, 6)]
+    public void Echoes_Of_Divinity_Cleanses_2_5_Percent_Of_Max_Health_Each_Second_Over_Haste_For_4_Seconds(double haste, int ticks)
     {
         var (ctx, hero, enemy) = Fight([EchoesOfDivinity.TalentId]);
+        hero.Auras.Apply(AuraDef.Internal("Haste", 0, modifiers: StatModifier.Add(StatType.Haste, haste - hero.GetHaste(ctx.CurrentTime))), ctx.CurrentTime);
         var self = ctx.HeroMember;
         for (var i = 0; i < 3; i++)
         {
@@ -613,7 +613,7 @@ public class AeonaTests
 
         RunTo(ctx, 5);
 
-        Assert.Equal(4 * 0.025 * hero.Stats.MaxHealth, after - hero.DeferredFate.StaggerOf(self) - ticked, 6);
+        Assert.Equal(ticks * 0.025 * hero.Stats.MaxHealth, after - hero.DeferredFate.StaggerOf(self) - ticked, 6);
     }
 
     [Fact]
@@ -1001,9 +1001,28 @@ public class AeonaTests
         Assert.Single(hero.Legendaries);
         Assert.Equal(30.0, hero.UnfoldingDoom.Cooldown.TotalSeconds, 3);
         Assert.Equal(15.0, hero.UnfoldingDoom.DebuffDurationSeconds);
-        Assert.Equal(0.66667 * 94, hero.UnfoldingDoom.ManaCostAt(ctx.CurrentTime), 6);
+        Assert.Equal(94, hero.UnfoldingDoom.ManaCostAt(ctx.CurrentTime));
+        Assert.Equal(0.0, hero.TimeShard.ExtraCritChance(ctx));
         enemy.Auras.Apply(UnfoldingDoom.Debuff, ctx.CurrentTime);
-        Assert.Equal(1.0, hero.TimeShard.ExtraCritChance(enemy, ctx.CurrentTime));
+        Assert.Equal(1.0, hero.TimeShard.ExtraCritChance(ctx));
+    }
+
+    [Fact]
+    public void Chrono_Trigger_Makes_A_Time_Shard_Crit_On_An_Enemy_Without_Unfolding_Doom_While_Another_Has_It()
+    {
+        var (ctx, hero, enemy) = Fight(legendaries: [ChronoTrigger.ChestItemId]);
+        var other = ctx.AddEnemy(2, 1, "Other", maxHealth: 100_000_000);
+        var chances = new List<double>();
+        hero.TimeShard.Hit += (in DamageContext hit) => chances.Add(hit.CritChance);
+
+        hero.TimeShard.Execute(ctx, other);
+        hero.UnfoldingDoom.Execute(ctx, enemy);
+        hero.TimeShard.Execute(ctx, other);
+        RunTo(ctx, 3);
+
+        Assert.Equal(2, chances.Count);
+        Assert.True(chances[0] < 1.0);
+        Assert.True(chances[1] >= 1.0);
     }
 
     [Fact]

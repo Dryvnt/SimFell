@@ -2,6 +2,8 @@ namespace FellowshipSim.Core.Heroes.Aeona.Abilities;
 
 public partial class TemporalBarrage : AeonaAbility
 {
+    public static readonly ProcKey ChronaCritKey = ProcKey.Of("aeona_temporal_barrage_chrona_crit");
+
     public event Action<SimulationContext>? Bolted;
 
     public Func<SimTime, double> PrimaryMultiplier { get; set; } = _ => 1.0;
@@ -21,11 +23,10 @@ public partial class TemporalBarrage : AeonaAbility
         SetChannel(tuned.AbilityChannelTime, tuned.AbilityChannelTick);
         ManaCost = tuned.AbilityCost;
         HealsAnAlly = true;
-        Dealt += (ctx, target, dealt, crit) =>
+        Dealt += (ctx, target, dealt, _) =>
         {
             Aeona.Relay(ctx, this, dealt);
-            if (target == _boltTarget) GainChrona(ctx, crit, Tuned.ResourceGain, Tuned.ResourceGainCrit, target);
-            else Aeona.GainChrona(ctx, CleaveChrona, target);
+            if (target != _boltTarget) Aeona.GainChrona(ctx, CleaveChrona, target);
         };
     }
 
@@ -56,6 +57,7 @@ public partial class TemporalBarrage : AeonaAbility
         if (StruckEnemy is { IsSleeping: false } primary)
         {
             _boltTarget = primary;
+            GainChronaRollingCrit(ctx, ChronaCritKey, Tuned.ResourceGain, Tuned.ResourceGainCrit, primary);
             DealReported(ctx, primary, fraction * PrimaryMultiplier(now));
             var cleave = CleaveTargets(now);
             if (cleave > 0)
@@ -72,8 +74,8 @@ public partial class TemporalBarrage : AeonaAbility
         }
         var member = HealedMember(ctx);
         if (member == null) return;
-        var done = Heal(ctx, member, Tuned.HealIntellectCoefficient * fraction);
-        GainChrona(ctx, done.IsCrit, Tuned.ResourceGain, Tuned.ResourceGainCrit);
+        GainChronaRollingCrit(ctx, ChronaCritKey, Tuned.ResourceGain, Tuned.ResourceGainCrit);
+        Heal(ctx, member, Tuned.HealIntellectCoefficient * fraction);
         HealedBolt?.Invoke(ctx, member);
     }
 

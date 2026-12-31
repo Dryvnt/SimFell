@@ -20,7 +20,7 @@ public partial class EchoesOfRuin : AeonaAbility
 
     private readonly Talents.ContinuumShift.Tuning _continuumShift;
 
-    private bool _chronaGained;
+    public static readonly ProcKey ChronaCritKey = ProcKey.Of("aeona_echoes_of_ruin_chrona_crit");
 
     public EchoesOfRuin(Aeona owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
@@ -36,13 +36,7 @@ public partial class EchoesOfRuin : AeonaAbility
             CarryOverShare = tuned.SplintersCarryOverShare,
             RestartsPeriodOnApplication = SplintersResetsPeriodOnApplication,
         };
-        Dealt += (ctx, target, dealt, crit) =>
-        {
-            Aeona.Relay(ctx, this, dealt);
-            if (_chronaGained) return;
-            _chronaGained = true;
-            GainChrona(ctx, crit, Tuned.DotResourceGainPerCast, Tuned.DotResourceGainPerCastCrit, target);
-        };
+        Dealt += (ctx, _, dealt, _) => Aeona.Relay(ctx, this, dealt);
         Splinters.Dealt += (ctx, _, dealt, _) => Aeona.Relay(ctx, this, dealt);
     }
 
@@ -60,7 +54,7 @@ public partial class EchoesOfRuin : AeonaAbility
             if (struck.Count >= most) break;
             if (enemy != target) struck.Add(enemy);
         }
-        _chronaGained = false;
+        GainChronaRollingCrit(ctx, ChronaCritKey, Tuned.DotResourceGainPerCast, Tuned.DotResourceGainPerCastCrit, target);
         var scaler = PeriodScaler(ctx);
         foreach (var enemy in struck)
         {

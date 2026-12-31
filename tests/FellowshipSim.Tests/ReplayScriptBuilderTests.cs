@@ -74,6 +74,19 @@ public class ReplayScriptBuilderTests
         Assert.Equal(0.06, Assert.Single(script.Commands, c => c.Kind == CommandKind.PlayerRevive).Time, 9);
     }
 
+    [Theory]
+    [InlineData(1_000_109, 1)]
+    [InlineData(1_000_110, 0)]
+    public void A_Respawn_Cooldown_Effect_109_With_No_Logged_Death_Has_The_Death_Before_It(int effect, int deaths)
+    {
+        var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(Encoding.UTF8.GetBytes(Fight("[" + string.Join(", ", Combatant,
+            PlayerHit(110, 5000), PlayerHit(120, 0),
+            $$"""{ "timestamp": 160, "type": "applydebuff", "sourceID": 1, "targetID": 1, "abilityGameID": {{effect}}, "targetResources": { "hitPoints": 10000, "maxHitPoints": 10000 } }""") + "]")), 1));
+
+        Assert.Equal(Enumerable.Repeat(0.02, deaths), script.Commands.Where(c => c.Kind == CommandKind.PlayerDeath).Select(c => c.Time));
+        Assert.Equal(Enumerable.Repeat(0.06, deaths), script.Commands.Where(c => c.Kind == CommandKind.PlayerRevive).Select(c => c.Time));
+    }
+
     private static string PlayerHit(double timestamp, long health) => $$"""
         { "timestamp": {{timestamp}}, "type": "damage", "sourceID": 2, "targetID": 1, "abilityGameID": 8, "amount": 1,
           "targetResources": { "hitPoints": {{health}}, "maxHitPoints": 10000 } }

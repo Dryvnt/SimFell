@@ -9,7 +9,6 @@ public partial class ChronoTrigger : Legendary
         if (hero is not Aeona aeona) return;
         var doom = aeona.UnfoldingDoom;
         doom.ScaleCooldown(Tuned.AbilityDamageIncreaseCooldownMultiplier);
-        doom.ManaCostMultipliers.Add(_ => Tuned.AbilityDamageIncreaseManaMultiplier);
         doom.DebuffDurationSeconds *= Tuned.AbilityDamageIncreaseDurationMultiplier;
         aeona.EchoesOfRuin.PeriodScaler = ctx => TickScaler(aeona, ctx);
         aeona.EntropysClaim.PeriodScaler = ctx => TickScaler(aeona, ctx);
@@ -18,8 +17,8 @@ public partial class ChronoTrigger : Legendary
             ctx.RunInFrame(inTimers: false, () => Rate(aeona, ctx));
             ctx.Schedule(SimTime.FromSeconds(doom.DebuffDurationSeconds + AuraContainer.ExpiryLagSeconds), c => c.RunInFrame(inTimers: true, () => Rate(aeona, c)), Name);
         };
-        aeona.TimeShard.ExtraCritChance = (target, now) =>
-            target.Auras.HasAura(Heroes.Aeona.Abilities.UnfoldingDoom.Debuff, now) ? Tuned.AbilityDamageIncreaseCastedSingleTargetProjectileAdditionalCritChance : 0.0;
+        aeona.TimeShard.ExtraCritChance = ctx =>
+            doom.IsActive(ctx) ? Tuned.AbilityDamageIncreaseCastedSingleTargetProjectileAdditionalCritChance : 0.0;
     }
 
     private double TickScaler(Aeona aeona, SimulationContext ctx) =>

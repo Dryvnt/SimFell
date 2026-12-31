@@ -299,7 +299,7 @@ public class LegendaryOverrideTests
             aeona.UnfoldingDoom.Execute(fight.Context, fight.Enemy);
             Assert.Equal(seconds, fight.Enemy.Auras.Get(UnfoldingDoom.Debuff, fight.Now)!.Duration.TotalSeconds, 6);
             Assert.Equal(cooldown, aeona.UnfoldingDoom.Cooldown.TotalSeconds, 3);
-            Assert.Equal(crit, aeona.TimeShard.ExtraCritChance(fight.Enemy, fight.Now));
+            Assert.Equal(crit, aeona.TimeShard.ExtraCritChance(fight.Context));
         }
         Check(15.0, 30.0, 1.0);
         Check(30.0, 30.0, 1.0, Ability("unfolding_doom", "debuff_seconds", 40));

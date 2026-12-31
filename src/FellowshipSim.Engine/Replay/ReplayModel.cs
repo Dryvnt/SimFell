@@ -37,7 +37,8 @@ public class ReplayOptions
 
     public bool MissHitsOnDyingTargets { get; set; } = true;
 
-    public HashSet<int> UnmatchedHitsMissIds { get; set; } = [Core.Heroes.Rime.Abilities.FrostBolt.AbilityId, Core.Heroes.Aeona.Abilities.TimeShard.AbilityId];
+    public HashSet<int> UnmatchedHitsMissIds { get; set; } = [Core.Heroes.Rime.Abilities.FrostBolt.AbilityId, Core.Heroes.Aeona.Abilities.TimeShard.AbilityId,
+        Core.Dungeons.Affixes.StormSurge.StaticChargeAbilityId];
     public Dictionary<int, int> CastProofDebuffIds { get; set; } = new()
     {
         [Core.Heroes.Rime.Abilities.BurstingIce.AbilityId] = Core.Domain.LogIds.Effect(Core.Heroes.Rime.Abilities.BurstingIce.DebuffEffectId),

@@ -21,6 +21,7 @@ public static class ReplayScriptBuilder
 
     private const double LoneCastBeforeBeginCastMs = 500;
     private const double MaxLaunchToHitMs = 3000;
+    private const int RespawnCooldownEffectId = 109;
 
     private const int LoneCastLookahead = 5;
 
@@ -490,7 +491,7 @@ public static class ReplayScriptBuilder
             var byPlayer = rawEvent.SourceId == _playerId;
             if (!_dead)
             {
-                var unloggedDeath = rawEvent.Type == RawEventType.Resurrect && onPlayer ? _downSince : null;
+                var unloggedDeath = onPlayer && ReturnsToLife(in rawEvent) ? _downSince : null;
                 if (onPlayer) FollowDown(in rawEvent.TargetResources, rawEvent.Timestamp);
                 else if (byPlayer) FollowDown(in rawEvent.SourceResources, rawEvent.Timestamp);
                 if (unloggedDeath == null && (rawEvent.Type != RawEventType.Death || !onPlayer)) return;
@@ -505,6 +506,10 @@ public static class ReplayScriptBuilder
                 AddMoment(Rel(rawEvent.Timestamp), CommandKind.PlayerRevive, KindOrder.PlayerRevive);
             }
         }
+
+        private static bool ReturnsToLife(in RawEvent rawEvent) =>
+            rawEvent.Type == RawEventType.Resurrect
+            || (rawEvent.Type == RawEventType.ApplyDebuff && (long)rawEvent.AbilityGameId == LogIds.Effect(RespawnCooldownEffectId));
 
         private double? _downSince;
 
