@@ -38,12 +38,18 @@ public static class ProcEvidence
 
     private const int EmeraldJudgementDelayFrames = 2;
 
+    private const double EarliestFreeCometSeconds = IceComet.FallSeconds - IceComet.Constants.AoePeriod;
+
+    private const double LatestFreeCometSeconds = IceComet.ImpactDelayFixedSeconds
+        + IcyFlow.Constants.InstantSingleDamageTalentReducesCastTimeOnOrbSpenderOnTargetPulsatingAoeInitialDelayReductionInSeconds + PeriodicEffect.ServerFrameSeconds;
+
     public sealed record Evidence(ProcKey ProcKey, int LogId, double DelaySeconds = 0.0, double MinDelaySeconds = 0.0, int StackJump = 0,
         int FollowingHits = 0, double FollowingSpacingSeconds = 0.0, double FollowingSlackSeconds = 0.0, ResourceDef? Resource = null, double ResourceGain = 0.0,
         Func<Hero, SimTime, double>? ResourceRegen = null, Func<Hero, int, double>? ResourceSpent = null, int ResourceGainsAtOnce = 1,
         IReadOnlyList<int>? HitTypes = null, int StackLossLogId = 0, bool StackLoss = true,
         bool ReservesHit = false, int NotCausedByAbilityId = 0, bool EnemyDebuffApplied = false, bool AnyEnemy = false, double QuietBeforeSeconds = 0.0,
-        bool EachHitProves = false, bool StrikesProofEnemy = false, bool RollsEachEnemyInArea = false, bool IsUnlogged = false);
+        bool EachHitProves = false, bool StrikesProofEnemy = false, bool RollsEachEnemyInArea = false, bool IsUnlogged = false,
+        IReadOnlyList<int>? OtherStackSpenders = null);
 
     public static readonly Evidence[] All =
     [
@@ -69,8 +75,13 @@ public static class ProcEvidence
         new(BurstingSwallows.ProcKey, LogIds.Effect(BurstingIce.PulseEffectId)),
         new(Avalanche.ProcKey, IceComet.DamageId, DelaySeconds: 0.25, MinDelaySeconds: 0.1),
         new(Avalanche.SecondProcKey, IceComet.DamageId, DelaySeconds: 0.42, MinDelaySeconds: 0.1),
+        new(Avalanche.RisingTalonsProcKey, IceComet.DamageId, DelaySeconds: LatestFreeCometSeconds, MinDelaySeconds: EarliestFreeCometSeconds),
+        new(Avalanche.RisingTalonsSecondProcKey, IceComet.DamageId, DelaySeconds: LatestFreeCometSeconds + IceComet.Constants.AoePeriod,
+            MinDelaySeconds: EarliestFreeCometSeconds + IceComet.Constants.AoePeriod - PeriodicEffect.ServerFrameSeconds),
         new(ColdShower.ProcKey, IceComet.DamageId, DelaySeconds: ColdShower.ImpactDelaySeconds + PeriodicEffect.ServerFrameSeconds,
             MinDelaySeconds: ColdShower.ImpactDelaySeconds - PeriodicEffect.ServerFrameSeconds),
+        new(ColdShower.IcyFlowProcKey, IcyFlow.Buff.LogId,
+            OtherStackSpenders: [IceComet.AbilityId, RisingTalons.AbilityId, GlacialBlast.AbilityId, TalonStrike.AbilityId]),
         new(FrostweaversWrath.ProcKey, FrostweaversWrath.Buff.LogId),
         new(SoulfrostTorrent.ProcKey, SoulfrostTorrent.Buff.LogId),
         new(CoalescingFrost.DoubleStackProc, LogIds.Effect(CoalescingFrost.DebuffEffectId), StackJump: 2),
