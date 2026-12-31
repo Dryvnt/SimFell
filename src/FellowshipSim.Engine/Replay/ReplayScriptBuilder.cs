@@ -46,7 +46,7 @@ public static class ReplayScriptBuilder
     private enum KindOrder
     {
         EnemyArise = 0, EnemyHealth = 1, ExternalAura = 1, PlayerRevive = 1, MemberHealth = 1, MemberRevive = 1, CancelCast = 2, StopChannel = 3,
-        BeginCast = 4, CompleteCast = 4, Cast = 4, PlayerDeath = 8, MemberDeath = 8, EnemyDemise = 9,
+        BeginCast = 4, CompleteCast = 4, Cast = 4, PlayerDeath = 8, MemberDeath = 8, EnemyDemise = 9, HarmoniousSoul = 9,
     }
 
     private enum Section { EnemyLifetimes, EnemyHealth, PlayerDeaths, PlayerActions, Auras, Members }
@@ -101,6 +101,7 @@ public static class ReplayScriptBuilder
         public static readonly JsonEncodedText Crit = JsonEncodedText.Encode(ReplayScriptFields.Crit);
         public static readonly JsonEncodedText HitType = JsonEncodedText.Encode(ReplayScriptFields.HitType);
         public static readonly JsonEncodedText Tick = JsonEncodedText.Encode(ReplayScriptFields.Tick);
+        public static readonly JsonEncodedText FromBehind = JsonEncodedText.Encode(ReplayScriptFields.FromBehind);
         public static readonly JsonEncodedText AbilityType = JsonEncodedText.Encode(ReplayScriptFields.AbilityType);
         public static readonly JsonEncodedText AbsorbLeft = JsonEncodedText.Encode(ReplayScriptFields.AbsorbLeft);
         public static readonly JsonEncodedText AbsorbBefore = JsonEncodedText.Encode(ReplayScriptFields.AbsorbBefore);
@@ -108,7 +109,6 @@ public static class ReplayScriptBuilder
         public static readonly JsonEncodedText ResourceSharesBefore = JsonEncodedText.Encode(ReplayScriptFields.ResourceSharesBefore);
         public static readonly JsonEncodedText FromPlayer = JsonEncodedText.Encode(ReplayScriptFields.FromPlayer);
         public static readonly JsonEncodedText MitigationUnlogged = JsonEncodedText.Encode(ReplayScriptFields.MitigationUnlogged);
-        public static readonly JsonEncodedText ToughnessTierShare = JsonEncodedText.Encode(ReplayScriptFields.ToughnessTierShare);
         public static readonly JsonEncodedText Absorb = JsonEncodedText.Encode(ReplayScriptFields.Absorb);
         public static readonly JsonEncodedText Attacker = JsonEncodedText.Encode(ReplayScriptFields.Attacker);
         public static readonly JsonEncodedText HitAbilityId = JsonEncodedText.Encode(ReplayScriptFields.HitAbilityId);
@@ -177,6 +177,7 @@ public static class ReplayScriptBuilder
 
         private readonly List<EnemyInstance> _enemyOrder = new();
         private readonly Dictionary<EnemyInstance, EnemyLifetime> _lifetimes = new();
+        private readonly HarmoniousSoulGains _soulGains = new();
 
         private readonly Dictionary<EnemyInstance, double> _lastFraction = new();
 
@@ -250,7 +251,11 @@ public static class ReplayScriptBuilder
                 foreach (var aura in playerHero.MemberAuras) _memberAuraIds.Add(aura.LogId);
                 foreach (var id in playerHero.MemberEffectLogIds) _memberEffectIds.Add(id);
                 _writesDifficulty = playerHero.ReplayReadsDifficulty;
-                if (playerHero is Core.Heroes.Helena.Helena) _toughnessModel = new ToughnessTierModel();
+            }
+            foreach (var part in HeroReplayParts.All)
+            {
+                var owners = _players.Where(id => HeroOf(id) == part.HeroName).ToList();
+                if (owners.Count > 0) _heroParts.Add(part.ScriptPart(owners.Contains(_playerId) ? _playerId : owners[0], _playerId));
             }
             foreach (var logged in LogResources.All.Where(l => l.AtHitsTaken)) _hitResourceTypes.Add(logged.LogResourceType);
             if (_memberEffectIds.Count > 0)
@@ -276,6 +281,7 @@ public static class ReplayScriptBuilder
             var combatant = (JsonObject)JsonNode.Parse(combatantEvent.RootElement.GetRawText())!;
 
             AddEnemyLifetimes(out var enemies);
+            AddHarmoniousSoulGains();
             AddPlayerActions();
 
             _damage.WriteEndArray();
@@ -345,9 +351,11 @@ public static class ReplayScriptBuilder
             }
             SeeLaunchTarget(in rawEvent);
             SeeEnemies(in rawEvent);
+            _soulGains.Read(in rawEvent, _playerId, IsEnemy(rawEvent.TargetId));
             SampleEnemyHealth(in rawEvent);
             FollowPlayerDeath(in rawEvent);
             FollowMembers(in rawEvent);
+            foreach (var part in _heroParts) part.Follow(in rawEvent, Raw);
             AddHealthEvents(in rawEvent);
             if (_selfDamage != null) AddSelfDamage(in rawEvent);
             if (rawEvent.SourceId == _playerId && rawEvent.Type is RawEventType.BeginCast or RawEventType.Cast or RawEventType.BeginChannel or RawEventType.EndChannel)
@@ -432,6 +440,17 @@ public static class ReplayScriptBuilder
                 }
             }
             writer.WriteEndArray();
+        }
+
+        private void AddHarmoniousSoulGains()
+        {
+            foreach (var timestamp in _soulGains.WithoutLoggedDeath())
+            {
+                var command = BeginCommand();
+                command.WriteNumber(ScriptNames.Time, Rel(timestamp));
+                command.WriteString(ScriptNames.Kind, CommandKind.HarmoniousSoul.LogText());
+                EndCommand(Rel(timestamp), KindOrder.HarmoniousSoul, Section.Auras);
+            }
         }
 
         private void SampleEnemyHealth(in RawEvent rawEvent)
@@ -567,77 +586,33 @@ public static class ReplayScriptBuilder
         {
             _playerAbsorbBefore = _playerAbsorb;
             ref readonly var resources = ref onPlayer ? ref rawEvent.TargetResources : ref rawEvent.SourceResources;
-            _toughnessReading = null;
             if (_hitResourceTypes.Count > 0)
             {
                 foreach (var (type, share) in _hitResourceShares) _hitResourceSharesBefore[type] = share;
                 _hitResourceSharesNow.Clear();
                 ReadShares(in resources, _hitResourceSharesNow);
             }
-            FollowToughness(in rawEvent, in resources, onPlayer);
             WriteHealthEvent(in rawEvent, onPlayer);
             if (rawEvent.Type == RawEventType.Cast && rawEvent.SourceId is { } caster && !_players.Contains(caster)) return;
             if (resources.HasAbsorb) _playerAbsorb = resources.Absorb;
             foreach (var (type, share) in _hitResourceSharesNow) _hitResourceShares[type] = share;
         }
 
-        private static readonly int ToughnessLogType = LogResources.All.First(l => l.Resource == Core.Heroes.Helena.Helena.Toughness).LogResourceType;
+        private readonly List<IHeroScriptPart> _heroParts = new();
 
-        private ToughnessTierModel? _toughnessModel;
-        private ToughnessTierModel.Reading? _toughnessReading;
-        private double? _toughnessTierShare;
+        private string? HeroOf(int id) => _actors.TryGetValue(id, out var actor) ? Str(actor[FellowshipLogsFields.SubType]) : null;
 
-        private void FollowToughness(in RawEvent rawEvent, in RawUnitResources resources, bool onPlayer)
-        {
-            _toughnessTierShare = null;
-            if (_toughnessModel == null) return;
-            var avoided = rawEvent.HitType is (int)RawHitType.Miss or (int)RawHitType.Dodge or (int)RawHitType.Parry or (int)RawHitType.Immune;
-            if (rawEvent.Type == RawEventType.Damage && onPlayer && !avoided)
-            {
-                var amount = NumberOf(rawEvent.Amount);
-                var absorbed = NumberOf(rawEvent.Absorbed);
-                var health = resources.HasAbsorb && resources.Absorb > 0 ? 0.0 : Math.Max(amount - absorbed, 0.0);
-                var damage = health + absorbed;
-                var writes = rawEvent.HitType != (int)RawHitType.Block && damage > 0;
-                _toughnessTierShare = _toughnessModel.Hit(rawEvent.Timestamp, rawEvent.SourceId, writes, damage, _toughnessReading);
-                return;
-            }
-            var playerSide = onPlayer && (rawEvent.Type == RawEventType.Absorbed || (rawEvent.IsAura && rawEvent.SourceId == _playerId));
-            _toughnessModel.Observe(rawEvent.Timestamp, rawEvent.SourceId, playerSide, _toughnessReading);
-        }
-
-        private double NumberOf(RawSlice value) => value.IsNone || value.Token != JsonTokenType.Number
-            ? 0.0
-            : double.Parse(Encoding.UTF8.GetString(value.Of(Raw)), CultureInfo.InvariantCulture);
+        private readonly List<RawResource> _unitResources = new();
         private readonly HashSet<int> _hitResourceTypes = new();
         private readonly Dictionary<int, double> _hitResourceSharesNow = new(), _hitResourceSharesBefore = new(), _hitResourceShares = new();
 
         private void ReadShares(in RawUnitResources resources, Dictionary<int, double> into)
         {
-            if (resources.Resources.IsNone) return;
-            var slice = resources.Resources;
-            var reader = new Utf8JsonReader(slice.Of(Raw));
-            reader.Read();
-            while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+            _unitResources.Clear();
+            resources.ReadInto(Raw, _unitResources);
+            foreach (var (type, amount, max) in _unitResources)
             {
-                if (reader.TokenType != JsonTokenType.StartObject)
-                {
-                    if (reader.TokenType == JsonTokenType.StartArray) reader.Skip();
-                    continue;
-                }
-                int? type = null;
-                var amount = 0.0;
-                var max = 0.0;
-                while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
-                {
-                    if (reader.ValueTextEquals(RawEventNames.ResourceType.EncodedUtf8Bytes)) { reader.Read(); type = RawEvent.Int(ref reader); }
-                    else if (reader.ValueTextEquals(RawEventNames.ResourceAmount.EncodedUtf8Bytes)) { reader.Read(); if (reader.TokenType == JsonTokenType.Number) amount = reader.GetDouble(); }
-                    else if (reader.ValueTextEquals(RawEventNames.ResourceMax.EncodedUtf8Bytes)) { reader.Read(); if (reader.TokenType == JsonTokenType.Number) max = reader.GetDouble(); }
-                    else reader.Read();
-                    if (reader.TokenType is JsonTokenType.StartObject or JsonTokenType.StartArray) reader.Skip();
-                }
-                if (type is { } resourceType && max > 0 && _hitResourceTypes.Contains(resourceType)) into[resourceType] = amount / max;
-                if (type == ToughnessLogType && max > 0) _toughnessReading = new ToughnessTierModel.Reading(amount, max);
+                if (max > 0 && _hitResourceTypes.Contains(type)) into[type] = amount / max;
             }
         }
 
@@ -702,7 +677,7 @@ public static class ReplayScriptBuilder
             WriteShares(writer, ScriptNames.ResourceShares, _hitResourceSharesNow);
             WriteShares(writer, ScriptNames.ResourceSharesBefore, _hitResourceSharesBefore);
             if (fromPlayer) writer.WriteBoolean(ScriptNames.FromPlayer, true);
-            if (_toughnessTierShare is { } tierShare) writer.WriteNumber(ScriptNames.ToughnessTierShare, tierShare);
+            foreach (var part in _heroParts) part.WriteHitTaken(writer);
             if (fromPlayer && rawEvent.UnmitigatedAmount.IsNone && rawEvent.Absorbed.IsNone) writer.WriteBoolean(ScriptNames.MitigationUnlogged, true);
             writer.WriteEndObject();
         }
@@ -936,6 +911,7 @@ public static class ReplayScriptBuilder
                 writer.WritePropertyName(ScriptNames.HitType);
                 rawEvent.HitTypeText.WriteTo(writer, Raw);
                 writer.WriteBoolean(ScriptNames.Tick, rawEvent.Tick);
+                if (RawUnitResources.IsBehind(in rawEvent.SourceResources, in rawEvent.TargetResources) is { } fromBehind) writer.WriteBoolean(ScriptNames.FromBehind, fromBehind);
                 writer.WriteEndObject();
             }
 
@@ -1152,7 +1128,7 @@ public static class ReplayScriptBuilder
         {
             if (_head[RawFightFile.ReportStartTime] is not { IsNull: false } start) return null;
             var startMilliseconds = Num(start) + Num(_head[RawFightFile.Fight][FellowshipLogsFields.StartTime]);
-            return DateTimeOffset.FromUnixTimeMilliseconds((long)startMilliseconds).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ");
+            return DateTimeOffset.FromUnixTimeMilliseconds((long)startMilliseconds).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
         }
 
         private static byte[] MemberName(string name) => Encoding.UTF8.GetBytes($",\"{name}\":");

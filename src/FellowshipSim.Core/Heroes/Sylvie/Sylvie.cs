@@ -28,7 +28,7 @@ public sealed partial class Sylvie : Hero
 
     public static readonly double DragonMaxHealthShare = 0.10;
 
-    public override PerkHeroRow PerkRow { get; } = new(HiddenTrail.AbilityId, DragonMaxHealthShare);
+    public override PerkHeroRow PerkRow { get; } = new(LifePetal.AbilityId, DragonMaxHealthShare);
 
     public override MainStat MainStat => HeroMainStat;
 
@@ -75,16 +75,6 @@ public sealed partial class Sylvie : Hero
         return cost * factor;
     }
 
-    public override void TakeLoggedMemberAbsorbed(SimulationContext ctx, PartyMember member, int absorbLogId, double amount)
-    {
-        foreach (var absorb in member.Absorbs)
-        {
-            if (!ReferenceEquals(absorb.Caster, this) || LogIds.Effect(absorb.EffectId) != absorbLogId) continue;
-            member.TakeLoggedAbsorbedPart(absorb, amount, ctx);
-            return;
-        }
-    }
-
     public void SpendMana(double amount, SimulationContext ctx) => SpendResource(Mana, amount, ctx);
 
     public void GainMana(double amount, SimulationContext ctx) => GainResource(Mana, amount, ctx);
@@ -100,6 +90,12 @@ public sealed partial class Sylvie : Hero
         Stats.StaminaToMaxHealth = Tuned.HeroStaminaToMaxHealthMultiplier;
         ManaRegeneration = new ManaRegeneration(this, Mana, Tuned.HeroManaRegenRate, Tuned.HeroManaRegenTickTime,
             Tuned.HeroOutOfCombatManaRegenRate, Tuned.HeroOutOfCombatManaRegenTickTime);
+
+        MemberDied += (ctx, dead) =>
+        {
+            if (dead.IsHero) EndNaturalSelection(ctx);
+        };
+        MemberRevived += ReturnNaturalSelection;
 
         Abilities.Add(FluttercallHeal = new FluttercallHeal(this));
         Abilities.Add(RestoreLife = new FluttercallRestoreLife(this));
@@ -120,8 +116,71 @@ public sealed partial class Sylvie : Hero
         OnSpiritRefund += (_, _, ctx) => PricklyVine.Spawn(ctx, CurrentTarget);
     }
 
+    public event Action<PartyMember>? MemberJoined;
+
+    private readonly HashSet<PartyMember> _joined = new(ReferenceEqualityComparer.Instance);
+
+    private SimulationContext? _fight;
+
+    private void JoinParty(SimulationContext ctx)
+    {
+        if (!ReferenceEquals(_fight, ctx)) _joined.Clear();
+        _fight = ctx;
+        foreach (var member in ctx.Party)
+        {
+            if (_joined.Add(member)) MemberJoined?.Invoke(member);
+        }
+    }
+
+    private double? _importedMaxHealth;
+
+    public override void FinalizeBuild() => _importedMaxHealth = Stats.LoggedMaxHealth;
+
+    private void BeginNaturalSelection(SimulationContext ctx)
+    {
+        if (FollowsLog) return;
+        Auras.Apply(NaturalSelection.Buff, ctx.CurrentTime);
+        if (_importedMaxHealth is { } imported)
+        {
+            Stats.LoggedMaxHealth = Stats.MaxHealthWithoutStamina(imported, Stats.StaminaFactor(Auras.FoldOf(StatType.Stamina, ctx.CurrentTime)));
+        }
+        ctx.HeroMember.Health.Fill();
+    }
+
+    private void EndNaturalSelection(SimulationContext ctx)
+    {
+        if (FollowsLog) return;
+        foreach (var member in ctx.Party)
+        {
+            member.Actor.Auras.Remove(NaturalSelection.Buff, ctx.CurrentTime);
+            if (member.Health.Current > member.Health.Max) member.Health.Set(member.Health.Max, ctx);
+        }
+    }
+
+    private void ReturnNaturalSelection(SimulationContext ctx, PartyMember revived)
+    {
+        if (FollowsLog || ctx.HeroMember.Health.IsDead) return;
+        foreach (var member in ctx.Party)
+        {
+            if ((revived.IsHero || member == revived) && !member.Health.IsDead) member.Actor.Auras.Apply(NaturalSelection.Buff, ctx.CurrentTime);
+        }
+    }
+
+    public override void OnPartyMade(SimulationContext ctx)
+    {
+        JoinParty(ctx);
+        if (FollowsLog) return;
+        foreach (var member in ctx.Party.Where(m => !m.IsHero))
+        {
+            if (member.Spec.StaminaGiven) member.Actor.Stats.Stamina /= NaturalSelection.StaminaMultiplier;
+            member.Actor.Auras.Apply(NaturalSelection.Buff, ctx.CurrentTime);
+        }
+    }
+
     protected override void OnFightBegins(SimulationContext ctx)
     {
+        JoinParty(ctx);
+        BeginNaturalSelection(ctx);
         ManaRegeneration.Start(ctx);
         Protect.BeginFight(ctx);
     }
