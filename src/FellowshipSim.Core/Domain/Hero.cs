@@ -296,6 +296,10 @@ public abstract class Hero : Actor
 
     public void TriggerDied(SimulationContext ctx) => OnDied?.Invoke(ctx);
 
+    public event Action<SimulationContext>? OnRevived;
+
+    public void TriggerRevived(SimulationContext ctx) => OnRevived?.Invoke(ctx);
+
     public event Action<HealingDone, Ability?, PartyMember, SimulationContext>? OnHealingDone;
 
     internal void RaiseHealingDone(in HealingDone heal, Ability? ability, PartyMember member, SimulationContext ctx) =>
@@ -733,20 +737,9 @@ public abstract class Hero : Actor
         Talents.OfType<T>().FirstOrDefault();
 
 
-    private readonly Dictionary<BadLuckProc, int> _badLuckMisses = new();
-
-    public bool RollBadLuckProc(SimulationContext ctx, BadLuckProc proc, double step, EnemyTarget? target = null)
-    {
-        var misses = _badLuckMisses.GetValueOrDefault(proc);
-        var procced = ctx.Outcomes.RollProc(proc.ProcKey, Math.Min(1.0, (misses + 1) * step), ctx, target);
-        _badLuckMisses[proc] = procced ? 0 : misses + 1;
-        return procced;
-    }
-
     protected void ResetCombatState()
     {
         Resources.Reset();
-        _badLuckMisses.Clear();
         foreach (var gem in Gems) gem.ResetLive();
         Auras.ClearAll();
         Auras.ClearTimers();
