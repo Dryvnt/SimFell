@@ -123,7 +123,8 @@ public class Ruby : Gem
         hero.OnHealthChanged += (_, ctx) =>
         {
             if (hero.FollowsLog || _unyielding != null || NodeInSlot(UnyieldingVitalitySlot) is not { } node) return;
-            _unyielding = HastedTimer.StartPeriod(ctx, hero, node.Value(GemValue.Seconds), c => TickUnyielding(c, hero), UnyieldingVitalityName, damageLogId: 0);
+            _unyielding = HastedTimer.StartPeriod(ctx, hero, node.Value(GemValue.Seconds), c => TickUnyielding(c, hero), UnyieldingVitalityName, damageLogId: 0,
+                TickHaste.Rate);
         };
     }
 

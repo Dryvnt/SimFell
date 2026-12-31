@@ -39,9 +39,11 @@ public partial class Hemorrhage : MaraDot
             return;
         }
         var application = new BleedApplication(target, AppliedSeconds(ctx, target, durationSeconds), RunningPeriodScaler(ctx, target));
-        Apply(ctx, target, durationSeconds, ApplicationPeriodScaler());
+        Apply(ctx, target, durationSeconds, SetsPeriodScaler ? ApplicationPeriodScaler() : null);
         Applied?.Invoke(ctx, application);
     }
+
+    private bool SetsPeriodScaler => ApplicationPeriodMultipliers.Count + AbilityPeriodMultipliers.Count > 0;
 
     private double RunningPeriodScaler(SimulationContext ctx, EnemyTarget target) =>
         ApplicationPeriodMultipliers.Count == 0 && IsOn(target, ctx) ? Get(target)!.PeriodScaler : ListenerPeriodScaler();

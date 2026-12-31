@@ -1,3 +1,5 @@
+using FellowshipSim.Core.Import;
+
 namespace FellowshipSim.Core.Customization.Gems;
 
 public class Amethyst : Gem
@@ -102,7 +104,8 @@ public class Amethyst : Gem
         var period = node.Value(GemValue.Seconds);
         var share = node.Value(GemValue.HealPercent) * period / node.Value(GemValue.Duration);
         _reprieve = PeriodicEffect.BeginHasted(ctx, hero, node.Name, seconds, period, tickOnStart: false, partialFinalTick: true,
-            onTick: (c, fraction) => MaxHealthHeal.WithExpertise(c, hero, share * fraction, periodic: true));
+            onTick: (c, fraction) => MaxHealthHeal.WithExpertise(c, hero, share * fraction, periodic: true),
+            tickHaste: GamePeriodicEffects.HasteByEffect[node.IsRankTwo ? ReapersReprieveIIEffectId : ReapersReprieveEffectId]);
     }
 
     private double _sealedFateThreshold, _sealedFateBonus;

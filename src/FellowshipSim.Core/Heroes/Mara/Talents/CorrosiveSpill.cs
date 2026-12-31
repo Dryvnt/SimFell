@@ -1,4 +1,5 @@
 using FellowshipSim.Core.Heroes.Mara.Abilities;
+using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Core.Heroes.Mara.Talents;
 
@@ -24,7 +25,8 @@ public partial class CorrosiveSpill : Talent
             {
                 if (!roll.Roll(ctx, ProcKey, Tuned.Chance)) continue;
                 PeriodicEffect.BeginHasted(ctx, mara, TalentName, Tuned.TalentDuration, Tuned.DebuffTickInterval, tickOnStart: true, partialFinalTick: false,
-                    onTick: (c, _) => spill.DealAoeDamage(c, c.ActiveEnemies), damageLogId: spill.DamageLogId);
+                    onTick: (c, _) => spill.DealAoeDamage(c, c.ActiveEnemies), damageLogId: spill.DamageLogId,
+                    tickHaste: GamePeriodicEffects.HasteByEffect[DamageEffectId]);
                 return;
             }
         };
