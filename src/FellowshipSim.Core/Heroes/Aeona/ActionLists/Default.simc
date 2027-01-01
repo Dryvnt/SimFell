@@ -6,18 +6,19 @@ actions.precombat=snapshot_stats
 actions=twilight_skybolt,target_ally=1,target_if=min:member.health.pct+member.absorb.pct-member.stagger.pct,if=member.health.pct+member.absorb.pct-member.stagger.pct<40
 actions+=/amend_fate,target_if=min:member.health.pct+member.absorb.pct-member.stagger.pct,if=member.health.pct+member.absorb.pct-member.stagger.pct<30&member.stagger.pct>=10
 actions+=/temporal_barrage,target_ally=1,target_if=min:member.health.pct+member.absorb.pct-member.stagger.pct,if=member.health.pct+member.absorb.pct-member.stagger.pct<20
+# Chrona Tap pays for the rotation's Mana. Without it, the Mana an Amend Fate gives back keeps a long fight going.
+actions+=/amend_fate,target_if=max:member.stagger,if=mana<600&member.stagger.pct>=5
 actions+=/fleeting_hour
 # Epoch Break right after Unfolding Doom, while Continuum Shift is up: Oblivions for its free casts, then the Time Shard. It is no
 # emergency heal: its cast time is a danger to a low party.
-actions+=/epoch_break,if=(buff.continuum_shift.up|!talent.continuum_shift)
+actions+=/epoch_break,if=buff.continuum_shift.up|!talent.continuum_shift
 # One Twilight Skybolt charge stays back for an emergency heal and for Martial Initiative on the Time Shard with Continuum Shift.
-# With Unfolding Doom more than 8 s away it recharges in time.
+# With Unfolding Doom more than 8 s away it recharges in time. A target about to die takes every charge.
 actions+=/twilight_skybolt,if=cooldown.twilight_skybolt.charges>=2|(debuff.unfolding_doom.up&!buff.continuum_shift.up&cooldown.unfolding_doom.remains>8)|target.health.pct<20
 # With Continuum Shift up: Oblivion until the Chrona runs out, then the Time Shard, which refills it.
 actions+=/oblivion,if=buff.continuum_shift.up&(!buff.epoch_break.up|buff.epoch_break.remains>=1.5)
 actions+=/twilight_skybolt,if=buff.continuum_shift.up&buff.martial_initiative.remains<2
 actions+=/time_shard,if=buff.continuum_shift.up
-actions+=/oblivion,if=buff.epoch_break.up
 actions+=/entropys_claim
 # Every third Time Shard (at rank 4) sets off The Vehement for a share of its damage. The list builds the stacks and leaves the
 # last hit to a Time Shard with Continuum Shift, which hits harder. Having them ready for Unfolding Doom is worth more than the
