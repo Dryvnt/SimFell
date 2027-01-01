@@ -400,8 +400,88 @@ public class MaraTalents
         check.Equal(3, chances.Count, what: "Corrosive Spill rolls");
         for (var i = 0; i < chances.Count; i++)
             check.Equal(1 - Math.Pow(0.99858737, i + 1), chances[i], 1e-6);
-        check.Equal(3, ticks.Count, what: "spill ticks");
+        check.Equal(2, ticks.Count, what: "spill ticks");
         check.Seconds(1.5, (ticks[1].Time - ticks[0].Time).TotalSeconds);
+    }
+
+    [Theory]
+    [InlineData(0.0, 2)]
+    [InlineData(0.1, 3)]
+    [InlineData(0.6, 4)]
+    public void Corrosive_Spill_Ticks_On_Application_And_Each_1_5_Seconds_For_3_Seconds_By_Effect_2310(double haste, int ticks)
+    {
+        var fight = SpillFight(haste);
+
+        fight.Cast<QueensFang>();
+        fight.Wait(5);
+
+        using var check = new Checks(fight);
+        check.Equal(ticks, fight.Ticks(CorrosiveSpill.DamageEffectId).Count, what: "spill ticks");
+    }
+
+    [Fact]
+    public void An_Enemy_Has_Its_Own_Corrosive_Spill_Timer_From_Its_Entry_By_Effect_2310()
+    {
+        var fight = SpillFight(0.0);
+
+        fight.Cast<QueensFang>();
+        var start = fight.Ticks(CorrosiveSpill.DamageEffectId)[0].Time.TotalSeconds;
+        fight.WaitUntil(start + 1.2);
+        var second = fight.AddEnemy();
+        fight.Wait(5);
+
+        var ticks = fight.Ticks(CorrosiveSpill.DamageEffectId).Where(t => t.Target == second.Name).ToList();
+        using var check = new Checks(fight);
+        check.Equal(2, ticks.Count, what: "ticks on the second enemy");
+        check.Seconds(start + 1.2, ticks[0].Time.TotalSeconds);
+        check.Seconds(start + 2.7, ticks[1].Time.TotalSeconds);
+    }
+
+    [Fact]
+    public void Two_Corrosive_Spills_Are_One_Effect_Until_The_Last_Area_Ends_By_Effect_2310()
+    {
+        var fight = SpillFight(0.0);
+
+        fight.Cast<QueensFang>();
+        var start = fight.Ticks(CorrosiveSpill.DamageEffectId)[0].Time.TotalSeconds;
+        fight.WaitUntil(start + 2);
+        fight.Set(Mara.ComboPoints, 1);
+        fight.Cast<QueensFang>();
+        fight.Wait(6);
+
+        var ticks = fight.Ticks(CorrosiveSpill.DamageEffectId);
+        using var check = new Checks(fight);
+        check.Equal(4, ticks.Count, what: "spill ticks");
+        for (var i = 0; i < ticks.Count; i++) check.Seconds(start + 1.5 * i, ticks[i].Time.TotalSeconds);
+    }
+
+    [Fact]
+    public void A_Corrosive_Spill_Ticks_On_Each_Enemy_From_Its_Entry_Until_It_Leaves_The_Area_By_Effect_2310()
+    {
+        var fight = SpillFight(0.0);
+        var first = fight.Context.AllEnemies[0];
+        var second = fight.AddEnemy();
+        var start = double.MaxValue;
+        fight.Context.Outcomes = new AreaTargets(fight.Context.Outcomes, 1002310, (enemy, now) => enemy == first ? now < start + 1.0 : now >= start + 1.2);
+
+        fight.Cast<QueensFang>();
+        start = fight.Ticks(CorrosiveSpill.DamageEffectId)[0].Time.TotalSeconds;
+        fight.Wait(5);
+
+        var ticks = fight.Ticks(CorrosiveSpill.DamageEffectId);
+        Assert.Single(ticks, t => t.Target == first.Name);
+        var later = ticks.Where(t => t.Target == second.Name).Select(t => t.Time.TotalSeconds - start).ToList();
+        Assert.Equal(2, later.Count);
+        Assert.InRange(later[0], 1.2, 1.24);
+        Assert.InRange(later[1], 2.7, 2.74);
+    }
+
+    private static StepDriver SpillFight(double haste)
+    {
+        var fight = StepFights.Mara(haste: haste, talents: [CorrosiveSpill.TalentId]).WithoutDamageSpread();
+        fight.ForceProcs(key => key == CorrosiveSpill.ProcKey ? true : null);
+        fight.Set(Mara.ComboPoints, 1);
+        return fight;
     }
 
     [Fact]
@@ -418,6 +498,57 @@ public class MaraTalents
         check.Equal(1 - 0.9775103, procs.ChancesOf(Hemotoxin.ProcKey).First(), 1e-6);
         check.True(ticks.Count >= 2);
         check.Seconds(1.5, (ticks[1].Time - ticks[0].Time).TotalSeconds);
+    }
+
+    [Theory]
+    [InlineData(1.0, 2.7)]
+    [InlineData(8.0, 1.0)]
+    public void A_New_Hemotoxin_Stack_Carries_Over_Up_To_30_Percent_Of_The_Poisons_9_Seconds_By_Effect_2337(double wait, double carried)
+    {
+        var fight = StepFights.Mara(talents: [Hemotoxin.TalentId]);
+        var procs = true;
+        fight.ForceProcs(key => key == Hemotoxin.ProcKey ? procs : null);
+
+        fight.Cast<Backstab>();
+        var first = fight.CompletedAt("Backstab");
+        procs = false;
+        fight.WaitUntil(first + wait);
+        procs = true;
+        fight.Cast<Backstab>();
+        var refresh = fight.CompletedAt("Backstab");
+        procs = false;
+        var end = refresh + 9 + Math.Min(first + 9 - refresh, 2.7);
+
+        using var check = new Checks(fight);
+        check.Equal(refresh + 9 + carried, end, 0.05, what: "the poison's end");
+        fight.WaitUntil(end - 0.1);
+        check.True(fight.HasDebuff("Hemotoxin"), what: "the poison before its end");
+        fight.WaitUntil(end + 0.1);
+        check.False(fight.HasDebuff("Hemotoxin"), what: "the poison after its end");
+    }
+
+    [Fact]
+    public void Hemotoxins_Poison_Ticks_With_The_Hero_Stats_Of_Its_Latest_Application_By_Effect_2337()
+    {
+        var fight = StepFights.Mara(talents: [Hemotoxin.TalentId]).WithoutDamageSpread();
+        var procs = true;
+        fight.ForceProcs(key => key == Hemotoxin.ProcKey ? procs : null);
+        var doubled = AuraDef.Internal("Doubled Agility", 0, modifiers: StatModifier.Increased(StatType.PrimaryAttributeMultiplier, 2.0));
+
+        fight.Cast<Backstab>(crit: false);
+        procs = false;
+        fight.Wait(2);
+        fight.Hero.Auras.Apply(doubled, fight.Now);
+        fight.Wait(2);
+        procs = true;
+        fight.Cast<Backstab>(crit: false);
+        procs = false;
+        fight.Wait(3);
+
+        var ticks = fight.Ticks(Hemotoxin.PoisonEffectId).Select(t => t.Value / (t.IsCrit ? 2.0 : 1.0)).ToList();
+        using var check = new Checks(fight);
+        check.Ratio(1.0, ticks[2] / ticks[0], what: "a tick after the stat change");
+        check.Ratio(4.0, ticks[^1] / ticks[0], what: "a tick of two stacks after the new application");
     }
 
     private static StepDriver BurstFight(int others = 0, int points = 1, bool seethingPoison = false, double haste = 0, int? talent = null)
