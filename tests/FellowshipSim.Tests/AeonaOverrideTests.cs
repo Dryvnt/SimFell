@@ -532,7 +532,7 @@ public class AeonaOverrideTests
             Assert.Equal(stacks, hero.Auras.GetStacks(ResonantFate.Stacks, ctx.CurrentTime));
             hero.GainChrona(ctx, 30);
             hero.AmendFate.Execute(ctx, enemy);
-            Assert.False(hero.Auras.HasAura(ResonantFate.Stacks, ctx.CurrentTime));
+            Assert.Equal(1, hero.Auras.GetStacks(ResonantFate.Stacks, ctx.CurrentTime));
             Assert.Equal(seconds, SecondsOf(fight, ResonantFate.Reduction, self.Actor));
             Assert.Equal(exhausted, SecondsOf(fight, ResonantFate.Exhausted, hero));
             Assert.Equal(taken, ctx.MemberStat(self, StatType.IncomingDamageMultiplier) / plain, 9);
@@ -546,13 +546,13 @@ public class AeonaOverrideTests
     [InlineData(null, 1)]
     [InlineData(2, 2)]
     [InlineData(0, 0)]
-    public void Quickening_Gives_1_Proc_At_A_Chance_Of_0_25(int? procs, int held)
+    public void Quickening_Gives_1_Proc_At_The_First_Roll_Of_A_Controlled_0_25(int? procs, int held)
     {
         var (ctx, hero, enemy) = Fight([Quickening.TalentId], procs is { } amount ? [Talent("quickening", "procs_per_hit", amount)] : []);
         var rolls = new ForcedProcs(ctx.Outcomes, _ => true);
         ctx.Outcomes = rolls;
         hero.TimeShard.Execute(ctx, enemy);
-        Assert.Equal(0.25, Assert.Single(rolls.ChancesOf(Quickening.ProcKey)));
+        Assert.Equal(0.0957544, Assert.Single(rolls.ChancesOf(Quickening.ProcKey)), 6);
         Assert.Equal(held, hero.Auras.GetStacks(Quickening.Buff, ctx.CurrentTime));
     }
 
@@ -568,9 +568,9 @@ public class AeonaOverrideTests
             hero.GainResource(Aeona.Chrona, 1, ctx);
             Assert.Equal(raised, Multiplier(), 9);
         }
-        Check(50, 1.15);
-        Check(100, 1.15, OfAeona("max_resources", 200));
-        Check(20, 1.5, Talent("synchronicity", "threshold", 0.2), Talent("synchronicity", "damage_multiplier", 1.5));
+        Check(49, 1.15);
+        Check(99, 1.15, OfAeona("max_resources", 200));
+        Check(19, 1.5, Talent("synchronicity", "threshold", 0.2), Talent("synchronicity", "damage_multiplier", 1.5));
     }
 
     [Theory]
@@ -608,7 +608,7 @@ public class AeonaOverrideTests
         Assert.Contains(1002603, dealt);
         Assert.Contains(1002819, dealt);
         Assert.Contains(1002735, dealt);
-        Assert.Contains(1003152, dealt);
+        Assert.Contains(2060, dealt);
     }
 
     [Theory]

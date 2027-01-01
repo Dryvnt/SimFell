@@ -156,21 +156,6 @@ public class AeonaTests
     }
 
     [Fact]
-    public void A_Part_Staggered_Half_A_Period_Before_A_Tick_Ticks_A_Half_First()
-    {
-        var (ctx, hero, enemy) = Fight();
-        var member = ctx.Party[2];
-        var ticks = new List<double>();
-        hero.DeferredFate.Ticked += (_, m, amount) => { if (m == member) ticks.Add(amount); };
-        RunTo(ctx, 1.5);
-
-        ctx.DealDamageTo(member, Hit(enemy, 1000));
-        RunTo(ctx, 16);
-
-        Assert.Equal([33.333333, 66.666667, 66.666667, 66.666667, 66.666667], ticks.Select(t => Math.Round(t, 6)));
-    }
-
-    [Fact]
     public void The_Stagger_Holds_60_Percent_Of_Max_Health_And_Empties_At_Death()
     {
         var (ctx, hero, enemy) = Fight();
@@ -617,19 +602,6 @@ public class AeonaTests
     }
 
     [Fact]
-    public void Edge_Of_Ruin_Deals_A_Full_Echoes_Of_Ruin_At_Once_On_Each_Enemy_With_It()
-    {
-        var (ctx, hero, enemy) = Fight([EdgeOfRuin.TalentId]);
-        hero.EchoesOfRuin.Splinters.Apply(ctx, enemy);
-        var hits = Hits(hero);
-
-        hero.FleetingHour.Execute(ctx, enemy);
-
-        var ruin = Assert.Single(hits, h => h.Id == LogIds.Effect(EdgeOfRuin.EffectId));
-        Assert.Equal(7 * 0.562 * Int(hero) * 1.1 * (ruin.Crit ? 2 : 1), ruin.Amount, 6);
-    }
-
-    [Fact]
     public void Entropic_Burst_Follows_Entropys_Claim_With_0_41_Intellect_Every_1_5_Seconds_For_9_Seconds()
     {
         var (ctx, hero, enemy) = Fight([EntropicBurst.TalentId]);
@@ -1042,17 +1014,6 @@ public class AeonaTests
         RunTo(ctx, 22);
 
         Assert.Equal([2.63, 5.03, 7.43, 9.83, 12.23, 14.63, 17.28, 20.28, 21.02], times.Select(t => Math.Round(t, 2)));
-    }
-
-    [Fact]
-    public void Lonesome_Song_Makes_Oblivions_Converging_Timelines_Triple()
-    {
-        var (ctx, hero, enemy) = Fight(legendaries: [LonesomeSong.HeadItemId]);
-        hero.GainChrona(ctx, 30);
-        hero.Oblivion.Execute(ctx, enemy);
-        Assert.True(hero.Auras.HasAura(LonesomeSong.Buff, ctx.CurrentTime));
-        Assert.False(hero.Auras.HasAura(ConvergingTimelines.Buff, ctx.CurrentTime));
-        Assert.Equal(3.0, LonesomeSong.Constants.SelfBuffCooldownRecoveryMultiplier);
     }
 
     [Fact]

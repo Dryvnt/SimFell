@@ -44,9 +44,13 @@ public sealed partial class Aeona : Hero
     public double ManaHeld => ResourceAmount(Mana);
     public double ChronaHeld => ResourceAmount(Chrona);
 
+    public ControlledRandomBool ChronaCrits { get; } = new();
+
     public List<Func<SimTime, double>> ChronaGainMultipliers { get; } = new();
 
     public List<Func<SimTime, double>> RelayHealMultipliers { get; } = new();
+
+    public event Action<SimulationContext, HealingDone>? Relayed;
 
     public event Action<SimulationContext, AeonaAbility>? ChronaSpent;
 
@@ -78,6 +82,7 @@ public sealed partial class Aeona : Hero
         Tunings.NoteRecord(typeof(DeferredFate));
         Tunings.NoteRecord(typeof(ConvergingTimelines));
         DeferredFate = new DeferredFate(this);
+        MemberDied += DeferredFate.EmptyAtDeath;
         DeferredFate.Staggered += (ctx, member, amount) => RaiseMemberEffect(LogIds.Effect(DeferredFate.AuraEffectId), member, amount, ctx);
         DeferredFate.Ticked += (ctx, member, amount) => RaiseMemberEffect(DeferredFate.StaggerLogId, member, amount, ctx);
 
@@ -147,7 +152,7 @@ public sealed partial class Aeona : Hero
     {
         if (damage <= 0) return;
         var member = RelayMember(ctx, ability);
-        if (member != null) ability.HealAmount(ctx, member, damage * RelayHealMultiplier(ctx.CurrentTime));
+        if (member != null) RelayTo(ctx, ability, member, damage * RelayHealMultiplier(ctx.CurrentTime));
     }
 
     public void MassRelay(SimulationContext ctx, Ability ability, double damage, double share)
@@ -157,14 +162,22 @@ public sealed partial class Aeona : Hero
         var party = ctx.Party;
         for (var i = 0; i < party.Count; i++)
         {
-            if (!party[i].Health.IsDead) ability.HealAmount(ctx, party[i], heal);
+            if (!party[i].Health.IsDead) RelayTo(ctx, ability, party[i], heal);
         }
+    }
+
+    private void RelayTo(SimulationContext ctx, Ability ability, PartyMember member, double heal)
+    {
+        var done = ability.HealAmount(ctx, member, heal);
+        Relayed?.Invoke(ctx, done);
     }
 
     private PartyMember? RelayMember(SimulationContext ctx, Ability ability)
     {
         if (FollowsLog && ctx.Outcomes.SelectMembers(ability.Id, ctx.Party, 1, ctx) is [var logged, ..]) return logged;
-        return PartyTargets.LeastHealth(ctx);
+        if (PartyTargets.LeastHealth(ctx) is not { } least) return null;
+        var tied = ctx.Party.Where(member => !member.Health.IsDead && member.Health.Share <= least.Health.Share).ToList();
+        return tied.Count > 1 && ctx.Outcomes.SelectMembers(ability.Id, tied, 1, ctx) is [var picked, ..] ? picked : least;
     }
 
     protected override void OnFightBegins(SimulationContext ctx)
@@ -184,5 +197,6 @@ public sealed partial class Aeona : Hero
         ResetCombatState();
         DeferredFate.Reset();
         FleetingHour.ResetState();
+        ChronaCrits.Reset();
     }
 }
